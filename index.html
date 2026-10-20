@@ -1,0 +1,1387 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Outreach Agent Review</title>
+<style>
+:root{--bg:#F5F7F8;--surface:#fff;--fg:#16212B;--muted:#5A6874;--line:#D9E0E5;--accent:#0B6E6E;--accent-fg:#fff;--bad:#A3302B;--good:#1F7A4D}
+@media (prefers-color-scheme: dark){:root{--bg:#10181F;--surface:#17222B;--fg:#E7EDF1;--muted:#9AA9B5;--line:#2A3945;--accent:#4FC3BE;--accent-fg:#0B1A1F;--bad:#F08A84;--good:#6FD0A0}}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.5;padding-inline:16px}
+.gate0{max-width:420px;margin:12vh auto 0;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px}
+.gate0 h1{font-size:1.4rem;margin:0 0 6px}.gate0 p{color:var(--muted);margin:0 0 14px;font-size:.92rem}
+.gate0 input{width:100%;box-sizing:border-box;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+.gate0 button{font:inherit;font-weight:600;width:100%;margin-top:10px;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.gate0 button.p{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.gate0 .or{text-align:center;color:var(--muted);font-size:.82rem;margin:12px 0 0}
+.gate0 .m{font-size:.88rem;margin-top:10px}.gate0 .m.err{color:var(--bad)}.gate0 .m.ok{color:var(--good)}
+</style></head><body>
+<div id="root"></div>
+<script type="text/plain" id="tpl-hub-html">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: Outreach-only command center. Dashboard = stack of client rows sorted by what needs attention. Client page = send-for-review steps, welcome message, agents, outputs by account. Agent page = status and save in the header, type-driven setup, outputs grouped by company with versions, outcome and results. */
+:root{
+  --bg:#F5F7F8; --surface:#FFFFFF; --fg:#16212B; --muted:#5A6874; --line:#D9E0E5;
+  --accent:#0B6E6E; --accent-soft:#DDF0EF; --accent-fg:#FFFFFF;
+  --good:#1F7A4D; --good-soft:#E2F3EA; --bad:#A3302B; --bad-soft:#FBE7E5; --warn:#9A5B00; --warn-soft:#FBEFD9;
+  --blue:#2457A6; --blue-soft:#E3ECFA; --code-bg:#EEF2F4; --hl:#FFF3C4;
+  --font-body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#10181F; --surface:#17222B; --fg:#E7EDF1; --muted:#9AA9B5; --line:#2A3945;
+  --accent:#4FC3BE; --accent-soft:#16363A; --accent-fg:#0B1A1F;
+  --good:#6FD0A0; --good-soft:#143326; --bad:#F08A84; --bad-soft:#3A1C1B; --warn:#F0B35A; --warn-soft:#3A2D14;
+  --blue:#8DB5F2; --blue-soft:#1B2B45; --code-bg:#1C2A34; --hl:#4A3F14; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10181F; --surface:#17222B; --fg:#E7EDF1; --muted:#9AA9B5; --line:#2A3945;
+  --accent:#4FC3BE; --accent-soft:#16363A; --accent-fg:#0B1A1F;
+  --good:#6FD0A0; --good-soft:#143326; --bad:#F08A84; --bad-soft:#3A1C1B; --warn:#F0B35A; --warn-soft:#3A2D14;
+  --blue:#8DB5F2; --blue-soft:#1B2B45; --code-bg:#1C2A34; --hl:#4A3F14; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:15px;line-height:1.5;padding-inline:16px}
+.wrap{max-width:1000px;margin:0 auto;padding-block:16px 90px}
+h1{font-size:1.35rem;margin:0;letter-spacing:-.01em}
+h2{font-size:1.05rem;margin:0}
+h3{font-size:.95rem;margin:0}
+.topbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:16px;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5;padding-top:8px}
+.nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.9rem}
+.nav .sep{color:var(--muted)}
+.nav button.lnk{font:inherit;background:none;border:0;color:var(--accent);cursor:pointer;padding:0;font-weight:600}
+.meta{font-size:.84rem;color:var(--muted)}
+.status{font-size:.76rem;font-family:var(--font-mono);padding:3px 9px;border-radius:99px;background:var(--warn-soft);color:var(--warn)}
+.status.ok{background:var(--good-soft);color:var(--good)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:12px}
+.card.hi{border:2px solid var(--accent)}
+label{display:block;font-size:.8rem;font-weight:600;color:var(--muted);margin:0 0 4px}
+input[type=text],input[type=number],input[type=date],textarea,select{width:100%;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+textarea{resize:vertical;min-height:80px;font-size:.9rem}
+textarea.mono{font-family:var(--font-mono);font-size:.8rem}
+:is(input,textarea,select,button,summary):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.row>div,.row3>div{min-width:0}
+.field{margin-top:12px}
+.btn{font:inherit;font-weight:600;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:8px 14px;cursor:pointer}
+.btn.p{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn.g{background:var(--good);border-color:var(--good);color:#fff}
+.btn.sm{padding:4px 10px;font-size:.82rem}
+.btn.d{color:var(--bad)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.msg{font-size:.86rem}.msg.err{color:var(--bad)}.msg.ok{color:var(--good)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:16px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.stat b{display:block;font-size:1.7rem;font-variant-numeric:tabular-nums;line-height:1.1}
+.stat span{font-size:.82rem;color:var(--muted)}
+.stat.hot{border-color:var(--warn);background:var(--warn-soft)}
+.stat.hot b,.stat.hot span{color:var(--warn)}
+.stack{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.rw{display:grid;grid-template-columns:minmax(150px,1.1fr) 2fr auto;gap:8px 16px;align-items:center;width:100%;text-align:left;font:inherit;color:var(--fg);background:none;border:0;border-bottom:1px solid var(--line);padding:14px 16px;cursor:pointer}
+.rw:last-child{border-bottom:0}
+.rw:hover{background:var(--bg)}
+.rw .nm{font-weight:700;font-size:1rem}
+.rw .go{color:var(--accent);font-weight:600;font-size:.86rem}
+.pill{display:inline-block;font-size:.74rem;font-weight:600;padding:2px 9px;border-radius:99px;margin:0 4px 4px 0}
+.pill.r{background:var(--blue-soft);color:var(--blue)}.pill.e{background:var(--accent-soft);color:var(--accent)}
+.pill.ok{background:var(--good-soft);color:var(--good)}.pill.w{background:var(--warn-soft);color:var(--warn)}
+.pill.s{background:var(--code-bg);color:var(--muted)}.pill.b{background:var(--bad-soft);color:var(--bad)}
+.sec{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700;margin:18px 0 8px}
+.item{border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:8px;background:var(--bg)}
+.cgrp{margin-top:14px}
+.cgrp>h3{font-size:1rem;padding-bottom:4px;border-bottom:2px solid var(--line)}
+.ver{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start;border-top:1px dashed var(--line);padding-top:8px;margin-top:8px}
+.prev{font-size:.82rem;color:var(--muted);white-space:pre-wrap;word-break:break-word;margin-top:4px;max-height:4.6em;overflow:hidden}
+.empty{color:var(--muted);text-align:center;padding:24px 12px;border:1px dashed var(--line);border-radius:10px}
+.code{font-family:var(--font-mono);font-size:1.1rem;letter-spacing:.12em;font-weight:600;background:var(--code-bg);padding:5px 12px;border-radius:8px;display:inline-block}
+table{border-collapse:collapse;width:100%;font-size:.86rem}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.tw{overflow-x:auto}
+.steps{list-style:none;margin:0;padding:0}
+.stp{display:grid;grid-template-columns:30px 1fr;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.stp:first-child{border-top:0;padding-top:4px}
+.sn{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:700;color:var(--muted)}
+.sn.done{background:var(--good);border-color:var(--good);color:#fff}
+.sn.now{border-color:var(--accent);color:var(--accent)}
+.stp h3{margin-bottom:2px}
+.vrow{border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:8px;background:var(--bg)}
+.vrow.need{border-color:var(--warn);background:var(--warn-soft)}
+.vname{font-family:var(--font-mono);font-size:.82rem;font-weight:600}
+.mail{border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--bg);font-size:.92rem;line-height:1.55;margin-top:10px}
+.mail ol,.mail ul{margin:6px 0;padding-left:1.3rem}
+.mockmail{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:14px;font-size:.88rem;white-space:pre-wrap;word-break:break-word;line-height:1.6}
+.mockmail .ag{background:var(--hl);border-radius:4px;padding:1px 3px}
+.mockmail .st{color:var(--muted)}
+.callout{border:2px solid var(--accent);background:var(--accent-soft);border-radius:10px;padding:12px 14px;margin:10px 0}
+.callout.warn{border-color:var(--warn);background:var(--warn-soft)}
+.tag{display:inline-block;font-size:.76rem;padding:2px 8px;border-radius:99px;margin:3px 4px 0 0;background:var(--code-bg)}
+.statusbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:12px}
+details>summary{cursor:pointer;font-weight:600}
+.modalbg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal{background:var(--surface);border-radius:12px;padding:20px;max-width:460px;width:100%}
+[hidden]{display:none!important}
+@media(max-width:760px){.row,.row3{grid-template-columns:1fr}.rw{grid-template-columns:1fr}}
+</style>
+
+<div class="wrap">
+  <div class="topbar">
+    <div class="nav" id="nav"></div>
+    <span style="display:flex;gap:8px;align-items:center"><button class="btn sm" id="previewRv" type="button">Preview as reviewer</button><button class="btn sm" id="themeBtn" type="button">Switch theme</button><span class="status" id="status">Connecting…</span></span>
+  </div>
+  <div id="main"></div>
+</div>
+<div class="modalbg" id="modal" hidden><div class="modal" id="modalBox"></div></div>
+
+</script>
+<script type="text/plain" id="tpl-hub-js">
+(function(){
+var $=function(s){return document.querySelector(s)};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function ls(k,v){try{if(v===undefined){var x=localStorage.getItem(k);return x?JSON.parse(x):null}localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
+function uid(p){return p+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function clone(o){return JSON.parse(JSON.stringify(o))}
+function hash(s){s=(s||'').trim();var h=5381;for(var i=0;i<s.length;i++){h=((h<<5)+h+s.charCodeAt(i))|0}return String(h>>>0)}
+var CRIT={
+ research:[['accuracy','Accuracy'],['recency','Recency'],['relevance','Relevance'],['completeness','Completeness'],['sources','Verifiability']],
+ email:[['tone','Tone'],['language','Language'],['length','Length'],['structure','Structure'],['message','Message strength'],['accuracy','Accuracy']]
+};
+var VERD={use:'Use as is',edit:'Needs edits',no:'Not usable'};
+var KNOWN={'account.name':['Company name','Outreach account field'],'account.domain':['Company website','Outreach account field'],'first_name':['Prospect first name','Outreach prospect field'],'last_name':['Prospect last name','Outreach prospect field'],'title':['Prospect job title','Outreach prospect field'],'sender.first_name':['Sender first name','Sender']};
+var SRC=['Outreach account field','Outreach prospect field','Sender','Research agent output','Other'];
+var OTHERS=['Buyer data','Seller content','Web search','Knowledge search','Other'];
+var REVIEW_APP=location.origin+location.pathname;
+var COLS=['clients','agents','items'];
+var D={clients:[],agents:[],items:[],reviews:[],submissions:[]},CO={};
+COLS.forEach(function(c){D[c]=ls('hub.'+c)||[]});D.reviews=ls('hub.reviews')||[];D.submissions=ls('hub.submissions')||[];
+var S={v:'dash',cid:null,aid:null,cm:null,am:null,im:null,imOrig:'',nc:null,dA:false,dI:false,pend:null,booted:false,emailOpen:false,acts:null};
+
+function isDirty(){return S.dA||S.dI}
+function setStatus(t,ok){var s=$('#status');s.textContent=t;s.className='status'+(ok?' ok':'')}
+function normSnap(snap){
+  try{
+    var docs=snap&&snap.docs?snap.docs:(Array.isArray(snap)?snap:null);
+    if(!docs&&snap&&typeof snap.forEach==='function'){docs=[];snap.forEach(function(d){docs.push(d)})}
+    if(!docs)return [];
+    return docs.map(function(d){var o=typeof d.data==='function'?d.data():(d.data||d);o=Object.assign({},o);if(!o.id&&d.id)o.id=d.id;return o}).filter(function(o){return o&&o.id});
+  }catch(e){return []}
+}
+function put(col,o){
+  if(col==='agents'||col==='items')o.mts=Date.now();
+  var a=D[col],i=-1;for(var k=0;k<a.length;k++)if(a[k].id===o.id)i=k;
+  if(i>-1)a[i]=o;else a.push(o);ls('hub.'+col,a);
+  if(CO[col]){try{var r=CO[col].doc(o.id).set(o);if(r&&r.catch)r.catch(function(){setStatus('Shared save failed. Kept in this browser.',false)})}catch(e){}}
+}
+function del(col,id){
+  D[col]=D[col].filter(function(x){return x.id!==id});ls('hub.'+col,D[col]);
+  if(CO[col]){try{var r=CO[col].doc(id).delete();if(r&&r.catch)r.catch(function(){})}catch(e){}}
+}
+function by(col,fn){return D[col].filter(fn)}
+function one(col,id){for(var i=0;i<D[col].length;i++)if(D[col][i].id===id)return D[col][i];return null}
+
+function boot(){
+  var d=null;try{d=window.claude&&window.claude.use?window.claude.use('db'):null}catch(e){}
+  if(!d){setStatus('Saving in this browser only',false);S.booted=true;render();return}
+  d.then(function(db){
+    if(!db){setStatus('Saving in this browser only',false);S.booted=true;render();return}
+    COLS.forEach(function(c){
+      CO.__db=db;CO[c]=db.collection(c);
+      try{CO[c].onSnapshot(function(s){D[c]=normSnap(s);ls('hub.'+c,D[c]);softRender()},function(){})}catch(e){}
+      try{var g=CO[c].get();if(g&&g.then)g.then(function(s){var n=normSnap(s);if(n.length||!D[c].length){D[c]=n;ls('hub.'+c,D[c])}softRender()}).catch(function(){})}catch(e){}
+    });
+    setStatus('Saving to shared database',true);S.booted=true;render();
+    watchResults();
+  }).catch(function(){setStatus('Saving in this browser only',false);S.booted=true;render()});
+}
+function softRender(){if(isDirty())return;var el=document.activeElement;if(el&&(el.tagName==='TEXTAREA'||el.tagName==='INPUT'||el.tagName==='SELECT'))return;render()}
+
+/* modal */
+function showModal(title,text,btns){
+  S.acts=btns;
+  $('#modalBox').innerHTML='<h2>'+esc(title)+'</h2><p class="meta" style="margin:6px 0 14px">'+text+'</p><div style="display:flex;gap:8px;flex-wrap:wrap">'+btns.map(function(b,i){return '<button class="btn '+(b.cls||'')+'" data-mact="'+i+'" type="button">'+esc(b.label)+'</button>'}).join('')+'</div><div class="msg err" id="mMsg" style="margin-top:8px"></div>';
+  $('#modal').hidden=false;
+}
+function closeModal(){$('#modal').hidden=true;S.acts=null}
+
+/* data helpers */
+function clientAgents(cid){return by('agents',function(a){return a.clientId===cid})}
+function liveAgents(cid){return clientAgents(cid).filter(function(a){return a.status==='live'})}
+function agentItems(aid){return by('items',function(i){return i.agentId===aid})}
+function agentReviews(aid){return by('reviews',function(r){return r.agentId===aid})}
+function vals(rs){var v=[];rs.forEach(function(r){Object.keys(r.ratings||{}).forEach(function(k){if(r.ratings[k])v.push(r.ratings[k])})});return v}
+function avg(v){return v.length?(v.reduce(function(s,x){return s+x},0)/v.length):0}
+function f1(n){return n?n.toFixed(1):'–'}
+function lc(s){return (s||'').trim().toLowerCase()}
+function typeLabel(a){return a.type==='research'?'Research agent':(a.type==='email'?'Personalization agent':'Agent')}
+function firstName(n){return (n||'').trim().split(/\s+/)[0]||''}
+function daysAgo(ts){var d=Math.floor((Date.now()-ts)/86400000);return d<=0?'today':(d===1?'yesterday':d+' days ago')}
+function isPub(i){return i.published!==false}
+function shortDate(ts){try{return new Date(ts).toLocaleDateString([], {month:'short',day:'numeric'})}catch(e){return ''}}
+/* group an agent's outputs: company > case (prospect) > versions */
+function groupItems(aid){
+  var its=agentItems(aid),cases={},order=[],comps={};
+  its.forEach(function(i){var k=i.caseId||i.id;if(!cases[k]){cases[k]={key:k,company:i.company,prospectName:i.prospectName||'',prospectTitle:i.prospectTitle||'',versions:[]};order.push(k)}cases[k].versions.push(i)});
+  order.forEach(function(k){var c=cases[k];c.versions.sort(function(a,b){return (a.version||1)-(b.version||1)||(a.ts||0)-(b.ts||0)});var ck=lc(c.company);if(!comps[ck])comps[ck]={company:c.company,cases:[]};comps[ck].cases.push(c)});
+  return Object.keys(comps).sort().map(function(k){return comps[k]});
+}
+function latestOf(c){var pub=c.versions.filter(isPub);return pub.length?pub[pub.length-1]:null}
+function researchItemsFor(rid,company){return agentItems(rid).filter(function(i){return lc(i.company)===lc(company)}).sort(function(a,b){return (a.version||1)-(b.version||1)})}
+function researchCompanies(rid){var seen={},out=[];agentItems(rid).forEach(function(i){var k=lc(i.company);if(k&&!seen[k]){seen[k]=1;out.push(i.company)}});return out.sort(function(a,b){return lc(a)<lc(b)?-1:1})}
+function latestResearch(rid,company){var arr=researchItemsFor(rid,company),p=arr.filter(isPub);return (p.length?p:arr).slice(-1)[0]||null}
+function briefFor(i){if(i.researchItemId){var r=one('items',i.researchItemId);if(r)return r.output||''}return i.brief||''}
+
+function reviewerState(c,rv){
+  var em=lc(rv.email),subs=by('submissions',function(s){return s.clientId===c.id&&lc(s.reviewerEmail)===em&&s.status==='submitted'}),
+      revs=by('reviews',function(r){return r.clientId===c.id&&lc(r.reviewerEmail)===em}),n=liveAgents(c.id).length,ids={};
+  subs.forEach(function(s){ids[s.agentId]=1});var k=Object.keys(ids).length;
+  if(n&&k>=n)return ['Submitted all','ok'];
+  if(k)return ['Submitted '+k+' of '+n,'w'];
+  if(revs.length)return ['In progress','w'];
+  return ['Not started','s'];
+}
+function submittedAgents(cid){var m={};by('submissions',function(s){return s.clientId===cid&&s.status==='submitted'}).forEach(function(s){m[s.agentId]=1});return m}
+function attn(c){
+  var live=liveAgents(c.id),items=0;live.forEach(function(a){items+=agentItems(a.id).length});
+  var seen=c.feedbackSeenTs||0,subs=by('submissions',function(s){return s.clientId===c.id&&s.status==='submitted'}),
+      newSubs=subs.filter(function(s){return (s.ts||0)>seen}),revs=by('reviews',function(r){return r.clientId===c.id}),newRevs=revs.filter(function(r){return (r.ts||0)>seen});
+  if(newSubs.length){var nm={};newSubs.forEach(function(s){nm[s.reviewerName||s.reviewerEmail||'A reviewer']=1});return {pri:0,cls:'b',label:'New feedback to review',detail:Object.keys(nm).join(', ')+' submitted'+(newSubs.length>1?' ('+newSubs.length+' agent reviews)':''),act:'Review feedback'}}
+  if(newRevs.length)return {pri:1,cls:'w',label:'Review in progress',detail:'Reviewers have started. Nothing submitted yet.',act:'View progress'};
+  if(c.sentTs&&!revs.length){var waiting=(c.reviewers||[]).map(function(r){return r.name||r.email}).filter(Boolean);return {pri:1,cls:'w',label:'Awaiting response',detail:'Sent '+daysAgo(c.sentTs)+(waiting.length?' · waiting on '+waiting.join(', '):''),act:'Open'}}
+  var sub=submittedAgents(c.id),reviewed=live.filter(function(a){return sub[a.id]});
+  var rev=live.filter(function(a){return a.outcome==='revisions'}),undecided=reviewed.filter(function(a){return !a.outcome});
+  if(undecided.length)return {pri:2,cls:'w',label:'Decide outcome',detail:'Mark '+undecided.map(function(a){return a.name}).join(', ')+' as Approved or Needs revisions.',act:'Open'};
+  if(rev.length)return {pri:2,cls:'b',label:'Revisions needed',detail:rev.map(function(a){return a.name}).join(', '),act:'Open'};
+  if(live.length&&live.every(function(a){return a.outcome==='approved'}))return {pri:6,cls:'ok',label:'Approved',detail:'All agents approved.',act:'Open'};
+  if(!live.length||!items)return {pri:5,cls:'s',label:'Building',detail:live.length?'Add outputs to your published agents':'No published agents yet',act:'Continue setup'};
+  if(!c.publishedTs)return {pri:2,cls:'w',label:'Ready to publish',detail:live.length+' published agent'+(live.length===1?'':'s')+', '+items+' outputs. Click Publish to reviewers.',act:'Send for review'};
+  if(!c.sentTs)return {pri:3,cls:'w',label:'Review page published',detail:'Draft and send the email to reviewers.',act:'Draft email'};
+  return {pri:6,cls:'ok',label:'Feedback reviewed',detail:'All feedback has been reviewed.',act:'Open'};
+}
+
+/* nav + dirty */
+function go(v,cid,aid){
+  if(isDirty()){
+    S.pend={v:v,cid:cid,aid:aid};
+    showModal('You have unsaved changes','Nothing on this page saves automatically. Save before you leave, or your edits will be lost.',[
+      {label:'Save and leave',cls:'p',fn:function(){if(saveCurrent()){var p=S.pend;S.dA=false;S.dI=false;closeModal();if(p)doGo(p.v,p.cid,p.aid)}else{var m=$('#mMsg');if(m)m.textContent='Could not save. Fix the issue on the page, or leave without saving.'}}},
+      {label:'Leave without saving',cls:'d',fn:function(){var p=S.pend;S.dA=false;S.dI=false;closeModal();if(p)doGo(p.v,p.cid,p.aid)}},
+      {label:'Stay here',fn:function(){S.pend=null;closeModal()}}]);
+    return;
+  }
+  doGo(v,cid,aid);
+}
+function doGo(v,cid,aid){S.v=v;S.cid=cid||null;S.aid=aid||null;S.cm=null;S.am=null;S.im=null;S.imOrig='';S.nc=null;S.dA=false;S.dI=false;S.emailOpen=false;S.pend=null;closeModal();render();window.scrollTo({top:0})}
+function parentOf(){if(S.v==='agent')return ['client',S.cid,null];if(S.v==='client')return ['dash',null,null];return null}
+function navHtml(){
+  var h='<button class="btn sm" data-nav="dash" type="button">Home</button>';
+  var p=parentOf();if(p)h+='<button class="btn sm" data-navgo="'+p[0]+'" data-cid="'+esc(p[1]||'')+'" type="button">Back</button>';
+  var c=S.cid?one('clients',S.cid):null,a=S.aid&&S.aid!=='new'?one('agents',S.aid):null;
+  if(S.v==='dash')h+='<span class="sep">/</span><b>All clients</b>';
+  else{h+='<span class="sep">/</span><button class="lnk" data-nav="dash" type="button">All clients</button>';
+    if(c)h+='<span class="sep">/</span>'+(S.v==='client'?'<b>'+esc(c.name)+'</b>':'<button class="lnk" data-navgo="client" data-cid="'+esc(c.id)+'" type="button">'+esc(c.name)+'</button>');
+    if(S.v==='agent')h+='<span class="sep">/</span><b>'+(a?esc(a.name):'New agent')+'</b>'}
+  if(isDirty())h+='<span class="pill w" style="margin-left:8px">Unsaved changes</span>';
+  return h;
+}
+function render(){
+  $('#nav').innerHTML=navHtml();
+  var m=$('#main');
+  if(S.v==='dash')m.innerHTML=dashHtml();
+  else if(S.v==='client'){m.innerHTML=clientHtml();introPreview()}
+  else{m.innerHTML=agentHtml();afterAgentRender()}
+}
+function markDirty(kind){var was=isDirty();if(kind==='i')S.dI=true;else S.dA=true;if(!was)$('#nav').innerHTML=navHtml()}
+
+/* DASHBOARD */
+function dashHtml(){
+  var cl=D.clients.slice(),live=by('agents',function(a){return a.status==='live'}).length;
+  var rows=cl.map(function(c){return {c:c,a:attn(c)}}).sort(function(x,y){return x.a.pri-y.a.pri||((y.c.ts||0)-(x.c.ts||0))});
+  var need=rows.filter(function(r){return r.a.pri<=3}).length;
+  var h='<div class="stats"><div class="stat"><b>'+D.agents.length+'</b><span>agents ('+live+' published)</span></div><div class="stat"><b>'+D.items.length+'</b><span>saved outputs</span></div><div class="stat"><b>'+cl.length+'</b><span>clients</span></div><div class="stat'+(need?' hot':'')+'"><b>'+need+'</b><span>need your attention</span></div></div>';
+  h+=pendingHtml();
+  h+='<div class="bar" style="margin-bottom:10px"><h2>Clients</h2><button class="btn p" id="newClientBtn" type="button">Add client</button></div>';
+  if(S.nc){h+='<div class="card"><div class="row"><div><label>Client name</label><input type="text" data-nc="name" value="'+esc(S.nc.name)+'" placeholder="e.g. Iterable"></div><div></div></div><div style="margin-top:10px"><button class="btn p sm" id="saveClient" type="button">Create client</button> <button class="btn sm" id="cancelClient" type="button">Cancel</button> <span class="msg err" id="ncMsg"></span></div></div>'}
+  if(!cl.length&&!S.nc)h+='<div class="empty">No clients yet. Add your first client to start building tests.</div>';
+  if(rows.length){h+='<div class="stack">';
+    rows.forEach(function(r){var c=r.c,a=r.a,ag=clientAgents(c.id),items=0;ag.forEach(function(x){items+=agentItems(x.id).length});
+      h+='<button type="button" class="rw" data-client="'+esc(c.id)+'"><div><div class="nm">'+esc(c.name)+'</div><div class="meta">'+ag.length+' agent'+(ag.length===1?'':'s')+' · '+items+' outputs</div></div><div><span class="pill '+a.cls+'">'+esc(a.label)+'</span><div class="meta">'+esc(a.detail)+'</div></div><span class="go">'+esc(a.act)+' →</span></button>'});
+    h+='</div>'}
+  h+='<details class="card" style="margin-top:18px"><summary>Import data from the old Command Center</summary><p class="meta">Paste the export file contents to bring over clients, agents and outputs. Existing items with the same id are replaced.</p><textarea class="mono" id="impIn" rows="4" placeholder="Paste export JSON"></textarea><div style="margin-top:8px"><button class="btn sm" id="impGo" type="button">Import</button> <span class="msg" id="impMsg"></span></div></details>';
+  return h;
+}
+
+/* CLIENT */
+function genCode(){var a='ABCDEFGHJKMNPQRSTUVWXYZ23456789',s='';for(var i=0;i<6;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
+function lastContentMts(cid){var m=0;liveAgents(cid).forEach(function(a){if((a.mts||0)>m)m=a.mts||0;agentItems(a.id).forEach(function(i){if((i.mts||0)>m)m=i.mts||0})});return m}
+function stepNo(n,done,now){return '<div class="sn '+(done?'done':(now?'now':''))+'">'+(done?'✓':n)+'</div>'}
+function outcomePill(a){return a.outcome==='approved'?'<span class="pill ok">Approved</span>':(a.outcome==='revisions'?'<span class="pill b">Needs revisions</span>':'')}
+function clientHtml(){
+  var c=one('clients',S.cid);if(!c)return '<div class="empty">Client not found.</div>';
+  if(!S.cm){S.cm=clone(c);if(!S.cm.reviewers)S.cm.reviewers=[];if(!S.cm.reviewers.length&&S.cm.contact)S.cm.reviewers=[{name:S.cm.contact,email:''}];if(!S.cm.accessCode)S.cm.accessCode=genCode();}
+  var m=S.cm,live=liveAgents(c.id),items=0;live.forEach(function(a){items+=agentItems(a.id).length});
+  var rvOk=m.reviewers.some(function(r){return /\S+@\S+/.test(r.email||'')}),pub=!!m.publishedTs,sent=!!m.sentTs,stale=pub&&m.publishedTs&&lastContentMts(c.id)>m.publishedTs;
+  var h='<div class="bar" style="margin-bottom:10px"><h1>'+esc(c.name)+'</h1><span><button class="btn p" id="saveCm" type="button">Save changes</button> <span class="msg" id="cmMsg"></span></span></div>';
+  h+='<div class="card"><h2>Send for review</h2><p class="meta" style="margin:2px 0 6px">Follow these steps in order. The client gets one locked page that shows only the agents you have published, and only their published outputs.</p><div class="steps">';
+  h+='<div class="stp">'+stepNo(1,rvOk,!rvOk)+'<div><h3>Who should review?</h3><p class="meta" style="margin:0 0 6px">Add everyone who will get the invitation. Each person gets their own scores.</p><div class="tw"><table><thead><tr><th>Name</th><th>Email</th><th>Access</th>'+(sent?'<th>Status</th>':'')+'<th></th></tr></thead><tbody>';
+  m.reviewers.forEach(function(r,i){h+='<tr><td><input type="text" data-rv="'+i+'" data-rvf="name" value="'+esc(r.name||'')+'" placeholder="Name"></td><td><input type="text" data-rv="'+i+'" data-rvf="email" value="'+esc(r.email||'')+'" placeholder="name@company.com"></td><td>'+(pub?'<span class="pill ok">Has access</span>':'<span class="pill s">Not published</span>')+'</td>'+(sent?'<td>'+(function(){var s=reviewerState(c,r);return '<span class="pill '+s[1]+'">'+esc(s[0])+'</span>'})()+'</td>':'')+'<td><button class="btn sm d" data-rmrv="'+i+'" type="button">Remove</button></td></tr>'});
+  h+='</tbody></table></div><button class="btn sm" id="addRv" type="button" style="margin-top:8px">Add reviewer</button></div></div>';
+  var nosum=live.filter(function(a){return !(a.summary||'').trim()});
+  h+='<div class="stp">'+stepNo(2,pub&&!stale,rvOk&&!pub)+'<div><h3>Share the page, then publish</h3><p class="meta" style="margin:0 0 8px">Every client uses this same link. Reviewers sign in with their email, and a review only opens for emails on that client\'s list. Adding a reviewer later gives them access right away.</p>';
+  h+='<ol class="meta" style="margin:0;padding-left:1.2rem"><li>Click Publish to reviewers. Only the emails listed above can open this review.</li><li>Send them the email below. They enter their email on the page and get a one-time sign-in link.</li></ol>';
+  h+='<div style="margin-top:8px"><button class="btn p sm" id="pubRv" type="button"'+((live.length&&rvOk)?'':' disabled')+'>'+(pub?'Publish updates to reviewers':'Publish to reviewers')+'</button> <button class="btn sm" id="copyLink" type="button">Copy page link</button> <span class="msg" id="askMsg" role="status">'+esc(S.pubMsg||'')+'</span></div>';
+  if(stale)h+='<div class="msg err" style="margin-top:6px">Agents or outputs changed after the last publish. Click Publish updates to reviewers so they see the latest.</div>';
+  if(!live.length)h+='<div class="msg err" style="margin-top:6px">No agents are published yet. Open an agent and click Publish agent.</div>';
+  if(nosum.length)h+='<div class="msg err" style="margin-top:6px">No reviewer summary yet for: '+nosum.map(function(a){return esc(a.name)}).join(', ')+'. Open the agent and click Draft summary with AI.</div>';
+  h+='</div></div>';
+  h+='<div class="stp">'+stepNo(3,sent,rvOk&&pub&&!sent)+'<div><h3>Email the reviewers</h3><p class="meta" style="margin:0 0 8px">Drafts an email with the link, the agents they will review and how to use the page.</p><button class="btn p sm" id="draftEmail" type="button"'+((rvOk&&pub)?'':' disabled')+'>'+(S.emailOpen?'Hide draft':'Draft email')+'</button> '+(!(rvOk&&pub)?'<span class="meta">Add reviewers with emails and a published link first.</span>':'')+(sent?' <span class="pill ok">Marked sent '+daysAgo(m.sentTs)+'</span>':'');
+  if(S.emailOpen&&rvOk&&pub){var em=buildEmail(c);h+='<div class="meta" style="margin-top:10px"><b>To:</b> '+esc(em.to)+'<br><b>Subject:</b> '+esc(em.subject)+'</div><div class="mail" id="mailPrev">'+em.html+'</div><div id="mailCopy" style="position:absolute;left:-9999px;font-family:Calibri,Arial,sans-serif;font-size:11pt">'+em.html+'</div><div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn p sm" id="copyFmt" type="button">Copy formatted email</button><button class="btn sm" id="copyTxt" type="button">Copy as plain text</button><button class="btn sm" id="markSent" type="button">Mark as sent</button><span class="msg" id="emMsg"></span></div>'}
+  h+='</div></div>';
+  var attnC=attn(c);
+  h+='<div class="stp">'+stepNo(4,m.feedbackSeenTs&&attnC.pri>=5,sent)+'<div><h3>Review the feedback</h3><p class="meta" style="margin:0 0 6px">Feedback appears here automatically as reviewers save and submit. Open each agent below to see scores and comments, then mark it Approved or Needs revisions so the client sees where it stands.</p><span class="pill '+attnC.cls+'">'+esc(attnC.label)+'</span> <span class="meta">'+esc(attnC.detail)+'</span><div style="margin-top:8px"><button class="btn sm" id="markSeen" type="button">Mark all feedback as reviewed</button> <span class="msg" id="seenMsg"></span></div></div></div>';
+  h+='</div></div>';
+  h+='<div class="card"><h2>Welcome message for reviewers</h2><p class="meta" style="margin:2px 0 8px">Shown at the top of the reviewer\'s home page, right after they enter their details. Preview on the right.</p><div class="row"><div><label>Message</label><textarea data-cm="intro" id="introTa" rows="6" placeholder="Thanks for helping us test these agents. We would like your honest view on whether the outputs are accurate and usable.">'+esc(m.intro||'')+'</textarea><div class="row field"><div><label>Time to complete (minutes)</label><input type="number" data-cm="minutes" value="'+esc(m.minutes||'')+'" placeholder="20"></div><div><label>Please respond by</label><input type="date" data-cm="due" value="'+esc(m.due||'')+'"></div></div></div><div><label>What the reviewer sees</label><div class="mockmail" id="introPrev"></div></div></div></div>';
+  h+='<div class="bar" style="margin:16px 0 8px"><h2>Agents being tested</h2><button class="btn p sm" id="newAgentBtn" type="button">Add agent</button></div>';
+  var ags=clientAgents(c.id);
+  if(!ags.length)h+='<div class="empty">No agents yet. Add the first agent for this client.</div>';
+  ags.forEach(function(a){
+    var it=agentItems(a.id),rs=agentReviews(a.id);
+    h+='<button type="button" class="rw" style="border:1px solid var(--line);border-radius:10px;background:var(--surface);margin-bottom:8px" data-agent="'+esc(a.id)+'"><div><div class="nm">'+esc(a.name)+'</div><div class="meta">Prompt v'+(a.promptVersion||0)+'</div></div><div><span class="pill '+(a.type==='research'?'r':'e')+'">'+esc(typeLabel(a)+(a.step?' · '+a.step:''))+'</span><span class="pill '+(a.status==='live'?'ok':'w')+'">'+(a.status==='live'?'Published':'Draft')+'</span>'+outcomePill(a)+(a.status==='live'&&!(a.summary||'').trim()?'<span class="pill b">No reviewer summary</span>':'')+'<div class="meta">'+it.length+' saved output'+(it.length===1?'':'s')+' · '+(rs.length?'avg '+f1(avg(vals(rs)))+'/5':'no scores yet')+'</div></div><span class="go">Open →</span></button>';
+  });
+  if(ags.length)h+='<div style="margin-top:8px"><button class="btn sm" id="exportClient" type="button">Copy LLM export for all agents</button> <span class="msg" id="exMsg"></span></div>';
+  var byco={};ags.forEach(function(a){groupItems(a.id).forEach(function(g){var k=lc(g.company);if(!byco[k])byco[k]={company:g.company,rows:[]};byco[k].rows.push({a:a,n:g.cases.length,v:g.cases.reduce(function(s,c2){return s+c2.versions.length},0)})})});
+  var keys=Object.keys(byco).sort();
+  if(keys.length){h+='<div class="card" style="margin-top:16px"><h2>Outputs by account</h2><p class="meta" style="margin:2px 0 6px">Everything saved for each account across all agents.</p>';
+    keys.forEach(function(k){var g=byco[k];h+='<div class="cgrp"><h3>'+esc(g.company)+'</h3>'+g.rows.map(function(r){return '<div class="bar" style="margin-top:6px"><span><span class="pill '+(r.a.type==='research'?'r':'e')+'">'+esc(typeLabel(r.a))+'</span>'+esc(r.a.name)+' <span class="meta">· '+r.n+' output'+(r.n===1?'':'s')+(r.v>r.n?', '+r.v+' versions':'')+'</span></span><button class="btn sm" data-agent="'+esc(r.a.id)+'" type="button">Open</button></div>'}).join('')+'</div>'});
+    h+='</div>'}
+  h+='<div style="margin-top:24px"><button class="btn sm d" id="delClient" type="button">Delete client</button></div>';
+  return h;
+}
+function introPreview(){
+  var m=S.cm;var p=$('#introPrev');if(!p||!m)return;
+  var t=(m.intro||'').trim()||'We have been testing AI agents built for your team. Please review what each one produced and tell us how well it did.';
+  p.innerHTML='<b>What we are asking</b>\n'+esc(t)+'\n\n1. Open an agent below.\n2. Read the example outputs.\n3. Rate each criterion from 1 to 5 stars and add comments.'+(m.minutes?'\n\nAbout '+esc(m.minutes)+' minutes':'')+(m.due?'\nPlease respond by '+esc(fmtDate(m.due)):'');
+}
+function fmtDate(s){try{var d=new Date(s+'T12:00:00');return d.toLocaleDateString([], {weekday:'long',month:'long',day:'numeric'})}catch(e){return s}}
+
+/* email draft (Joe style) */
+function nameList(ns){if(!ns.length)return null;if(ns.length===1)return ns[0];return ns.slice(0,-1).join(', ')+' and '+ns[ns.length-1]}
+function buildEmail(c){
+  var m=S.cm||c,rv=(m.reviewers||[]).filter(function(r){return /\S+@\S+/.test(r.email||'')}),
+      names=rv.map(function(r){return firstName(r.name)}).filter(Boolean),greet='Hi '+(nameList(names)||c.name+' Team')+',',
+      live=liveAgents(c.id),subject=c.name+' & Outreach - Agent Review Access and Instructions';
+  var intro='Thank you for helping us test the AI agents we have built for '+c.name+'. I have set up a short review page where you can see what each agent produced and tell us how well it did.';
+  var agentLines=live.map(function(a){var s=(a.summary||'').split('\n')[0].replace(/^This agent\s*/i,'').trim();var n=0;groupItems(a.id).forEach(function(g){g.cases.forEach(function(cs){if(latestOf(cs))n++})});return {n:a.name+' ('+typeLabel(a).toLowerCase()+(a.step?', '+a.step:'')+')',d:s?('This agent '+s).replace(/\.$/,'')+'.':'',c:n}});
+  var steps=['Open the review page and enter this email address to get a sign-in link.','Click the link in the email, then confirm your name when prompted.','Open each agent and read the example outputs. Where there are links, open them to check the facts.','Rate each criterion from 1 to 5 stars and add a comment wherever something was off.','Use Save progress any time and come back later. Click Submit when you finish each agent.'];
+  var tail=(m.minutes?'This should take about '+m.minutes+' minutes. ':'')+(m.due?'Please complete your review by '+fmtDate(m.due)+'. ':'')+'If a colleague should weigh in, let me know and I will add them. Each person\'s scores are kept separately.';
+  var access='Only people we have added can open your review. Enter the email this invitation was sent to and we will send you a one-time sign-in link. Please check your spam folder if it does not arrive.';
+  var html='<p>'+esc(greet)+'</p><p>'+esc(intro)+'</p><p><strong>Access:</strong></p><ul><li>Review page: <a href="'+esc(REVIEW_APP)+'">Open the '+esc(c.name)+' review page</a></li></ul><p>'+esc(access)+'</p><p><strong>Agents to review:</strong></p><ul>'+agentLines.map(function(a){return '<li><strong>'+esc(a.n)+'</strong> - '+a.c+' example'+(a.c===1?'':'s')+(a.d?'. '+esc(a.d):'')+'</li>'}).join('')+'</ul><p><strong>How to review:</strong></p><ol>'+steps.map(function(s){return '<li>'+esc(s)+'</li>'}).join('')+'</ol><p>'+esc(tail)+'</p><p>Please let me know if you have any questions!</p><p>Thanks,<br>Joe</p>';
+  var text=greet+'\n\n'+intro+'\n\nAccess:\n- Review page: '+REVIEW_APP+'\n'+access+'\n\nAgents to review:\n'+agentLines.map(function(a){return '- '+a.n+' - '+a.c+' example'+(a.c===1?'':'s')+(a.d?'. '+a.d:'')}).join('\n')+'\n\nHow to review:\n'+steps.map(function(s,i){return (i+1)+'. '+s}).join('\n')+'\n\n'+tail+'\n\nPlease let me know if you have any questions!\nThanks,\nJoe';
+  return {subject:subject,to:rv.map(function(r){return r.email}).join('; '),html:html,text:text};
+}
+
+/* AGENT */
+function detectVars(t){var r=/\{\{\s*([^{}]+?)\s*\}\}/g,m,seen={},out=[];while((m=r.exec(t||''))){if(!seen[m[1]]){seen[m[1]]=1;out.push(m[1])}}return out}
+function lastSeg(s){s=(s||'').replace(/[{}\s]/g,'').toLowerCase();var p=s.split('.');return p[p.length-1]}
+function newAgent(){return {id:uid('g'),clientId:S.cid,name:'',type:'',step:'',status:'draft',target:'account',source:'web',webAccess:'yes',storeObject:'account',storeVar:'',storeLabel:'',outputScope:'full',usesResearch:false,frame:{subjectMode:'none',subject:'',before:'Hi {{first_name}},',after:'Cheers,\n{{sender.first_name}}'},promptText:'',promptVersion:0,promptHistory:[],variables:{},otherSources:[],summary:'',showPrompt:false,linkedResearchId:'',outcome:'',outcomeNote:'',ts:Date.now(),isNew:true}}
+function researchAgents(cid,exceptId){return by('agents',function(x){return x.clientId===cid&&x.type==='research'&&x.id!==exceptId})}
+function autoLink(am,n,v){
+  var ras=researchAgents(am.clientId),seg=lastSeg(n);
+  for(var i=0;i<ras.length;i++){var ra=ras[i];if(ra.storeVar&&lastSeg(ra.storeVar)===seg){v.source='Research agent output';v.agentId=ra.id;if(!(v.label||'').trim())v.label=ra.storeLabel||ra.name;if(!(v.definition||'').trim())v.definition='Output of '+ra.name;return true}}
+  return false;
+}
+function ensureVars(am){
+  am.variables=am.variables||{};
+  detectVars(am.promptText).forEach(function(n){
+    if(!am.variables[n]){var k=KNOWN[n];am.variables[n]={label:k?k[0]:'',definition:'',source:k?k[1]:'',agentId:'',agentName:''};if(!k)autoLink(am,n,am.variables[n])}
+    else if(!am.variables[n].source&&!(am.variables[n].label||'').trim())autoLink(am,n,am.variables[n]);
+  });
+}
+function agentHtml(){
+  if(S.aid==='new'&&!S.am)S.am=newAgent();
+  var a=S.aid==='new'?S.am:one('agents',S.aid);if(!a)return '<div class="empty">Agent not found.</div>';
+  if(!S.am){S.am=clone(a)}var m=S.am;m.frame=m.frame||{subjectMode:'none',subject:'',before:'',after:''};m.otherSources=m.otherSources||[];
+  if(!m.frame.subjectMode)m.frame.subjectMode=m.frame.subject?'fixed':'none';
+  var isNew=!!m.isNew,live=m.status==='live',h='';
+  h+='<div class="statusbar"><div style="flex:1;min-width:200px"><h1>'+(isNew?'New agent':esc(a.name))+'</h1><div style="margin-top:4px">'+(live?'<span class="pill ok">Published</span><span class="meta">Reviewers can see this agent after you republish the client page.</span>':'<span class="pill w">Draft</span><span class="meta">Hidden from reviewers until you publish it.</span>')+outcomePill(m)+'</div></div><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="msg" id="amMsg" role="status"></span>'+(live?'<button class="btn" id="unpubAm" type="button">Unpublish</button>':'<button class="btn g" id="pubAm" type="button">Publish agent</button>')+'<button class="btn p" id="saveAm" type="button">Save agent</button></span></div>';
+  h+='<div class="card"><div class="row"><div><label>1. Agent type</label><select data-am="type" id="typeSel"><option value="">Choose a type…</option><option value="research"'+(m.type==='research'?' selected':'')+'>Research agent</option><option value="email"'+(m.type==='email'?' selected':'')+'>Personalization agent</option></select></div><div><label>Agent name</label><input type="text" data-am="name" value="'+esc(m.name||'')+'" placeholder="e.g. Account Research (Outbound Prospecting)"></div></div>';
+  if(!m.type){h+='<p class="meta" style="margin:12px 0 0">Choose a type to see the details to fill in for it.</p></div>';return h}
+  if(m.type==='research'){
+    h+='<div class="row3 field"><div><label>Researches</label><select data-am="target"><option value="account"'+(m.target==='account'?' selected':'')+'>An account (company)</option><option value="prospect"'+(m.target==='prospect'?' selected':'')+'>A prospect (person)</option></select></div><div><label>Source</label><select data-am="source"><option value="web"'+(m.source==='web'?' selected':'')+'>Web (external)</option><option value="internal"'+(m.source==='internal'?' selected':'')+'>Outreach (internal data)</option></select></div><div><label>Access to latest info from the web</label><select data-am="webAccess"><option value="yes"'+(m.webAccess==='yes'?' selected':'')+'>Yes</option><option value="no"'+(m.webAccess==='no'?' selected':'')+'>No</option></select></div></div>';
+    h+='<div class="sec">Where is the output stored?</div><div class="row3"><div><label>Stored on</label><select data-am="storeObject"><option value="account"'+(m.storeObject!=='prospect'?' selected':'')+'>Account field</option><option value="prospect"'+(m.storeObject==='prospect'?' selected':'')+'>Prospect field</option></select></div><div><label>Field variable</label><input type="text" data-am="storeVar" value="'+esc(m.storeVar||'')+'" placeholder="{{account.custom33}}"></div><div><label>Field label in Outreach</label><input type="text" data-am="storeLabel" value="'+esc(m.storeLabel||'')+'" placeholder="AI Account Research"></div></div><p class="meta" style="margin:6px 0 0">Personalization agents that use this field are linked to this agent automatically.</p>';
+  }else{
+    h+='<div class="row3 field"><div><label>Step in the sequence</label><input type="text" data-am="step" value="'+esc(m.step||'')+'" placeholder="e.g. Email 1"></div><div><label>What does the agent write?</label><select data-am="outputScope" id="scopeSel"><option value="full"'+(m.outputScope!=='portion'?' selected':'')+'>A full email</option><option value="portion"'+(m.outputScope==='portion'?' selected':'')+'>Part of an email (the rest is fixed text)</option></select></div><div></div></div>';
+    var ras=researchAgents(m.clientId);
+    h+='<div class="field" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label style="display:flex;gap:8px;align-items:center;margin:0;font-size:.9rem;color:var(--fg)"><input type="checkbox" data-amc="usesResearch" id="usesRes" '+(m.usesResearch?'checked':'')+'> A research agent output feeds this agent</label>'+(m.usesResearch?'<select data-am="linkedResearchId" style="max-width:360px"><option value="">Choose the research agent…</option>'+ras.map(function(x){return '<option value="'+esc(x.id)+'"'+(m.linkedResearchId===x.id?' selected':'')+'>'+esc(x.name)+'</option>'}).join('')+'</select>':'')+'</div>';
+    if(m.usesResearch&&!ras.length)h+='<p class="msg err" style="margin:6px 0 0">No research agents on this client yet. Add one first, then come back.</p>';
+    if(m.outputScope==='portion'){
+      var sm=m.frame.subjectMode;
+      h+='<div class="sec">Build the full email</div><p class="meta" style="margin:0 0 8px">Reviewers will see the agent output inside the full email so they are not judging a fragment. Add the fixed text from the sequence template. Use variables like {{first_name}} as they appear in Outreach.</p><div class="row"><div><div><label>Subject line</label><select data-fr="subjectMode" id="subjSel"><option value="none"'+(sm==='none'?' selected':'')+'>No subject line shown</option><option value="fixed"'+(sm==='fixed'?' selected':'')+'>Fixed text</option><option value="agent"'+(sm==='agent'?' selected':'')+'>Subject line will be generated by the agent</option></select></div>'+(sm==='fixed'?'<div class="field"><label>Subject text</label><input type="text" data-fr="subject" value="'+esc(m.frame.subject||'')+'"></div>':'')+'<div class="field"><label>Text before the agent output</label><textarea data-fr="before" rows="3">'+esc(m.frame.before||'')+'</textarea></div><div class="field"><label>Text after the agent output</label><textarea data-fr="after" rows="5" placeholder="e.g. Would you be open to a brief call early next week?">'+esc(m.frame.after||'')+'</textarea></div></div><div><label>Preview (highlighted text is written by the agent)</label><div class="mockmail" id="framePrev"></div></div></div>';
+    }
+  }
+  h+='</div>';
+  h+='<div class="card"><h2>2. Prompt</h2><p class="meta" style="margin:2px 0 8px">Saving a changed prompt starts a new version (currently v'+(m.promptVersion||0)+'), so outputs stay tied to the version tested.</p><textarea class="mono" data-am="promptText" id="promptTa" rows="9" placeholder="Paste the agent prompt">'+esc(m.promptText||'')+'</textarea><div id="varsBox"></div></div>';
+  if(m.type==='email'){
+    h+='<div class="card"><h2>3. Other data and content this agent uses</h2><p class="meta" style="margin:2px 0 8px">Reviewers see this list so they understand what the agent had to work with. Variables from the prompt appear automatically above.</p>';
+    m.otherSources.forEach(function(o,i){h+='<div class="vrow"><div class="row"><div><label>Content or source</label><select data-os="'+i+'" data-osf="type">'+OTHERS.map(function(t){return '<option'+(o.type===t?' selected':'')+'>'+t+'</option>'}).join('')+'</select></div><div><label>Details (what exactly)</label><input type="text" data-os="'+i+'" data-osf="detail" value="'+esc(o.detail||'')+'" placeholder="e.g. Iterable product one-pager"></div></div><div style="margin-top:6px"><button class="btn sm d" data-rmos="'+i+'" type="button">Remove</button></div></div>'});
+    h+='<div style="margin-top:8px"><button class="btn sm" id="addOs" type="button">Add content or source</button></div></div>';
+  }
+  var empty=!(m.summary||'').trim();
+  h+='<div class="card hi"><h2>'+(m.type==='email'?'4':'3')+'. What reviewers will read</h2><div class="'+(empty?'callout warn':'callout')+'"><b>'+(empty?'Reviewers need this to understand the agent.':'Reviewers read this summary.')+'</b> Click <b>Draft summary with AI</b> to write it from your prompt and variable labels, then edit it. Do this after labeling the variables above so the draft is accurate.<div style="margin-top:8px"><button class="btn p" id="draftSum" type="button">Draft summary with AI</button> <span class="msg" id="sumMsg"></span></div></div><textarea data-am="summary" rows="6" placeholder="This agent…">'+esc(m.summary||'')+'</textarea><label style="display:flex;gap:8px;align-items:center;margin:10px 0 0;font-size:.86rem;color:var(--fg)"><input type="checkbox" data-amc="showPrompt" '+(m.showPrompt?'checked':'')+'> Also show the full prompt to reviewers</label></div>';
+  if(isNew){h+='<div class="meta">Save the agent to start adding outputs.</div>';return h}
+  h+=outputsHtml(m);
+  h+=outcomeHtml(m);
+  h+=resultsHtml(m);
+  h+='<div style="margin-top:24px"><button class="btn sm d" id="delAgent" type="button">Delete agent</button></div>';
+  return h;
+}
+function afterAgentRender(){if(S.am&&S.am.type){renderVarsBox();updateFramePreview()}}
+function renderVarsBox(){
+  var box=$('#varsBox');if(!box||!S.am)return;
+  var m=S.am;ensureVars(m);var names=detectVars(m.promptText);
+  if(!names.length){box.innerHTML='';return}
+  var ras=researchAgents(m.clientId,m.id),h='<div class="sec">Variables in this prompt</div><p class="meta" style="margin:0 0 6px">Give each variable a plain-English label so reviewers understand what data is used. A definition is optional.</p>';
+  names.forEach(function(n){
+    var v=m.variables[n],need=!(v.label||'').trim()&&!(v.source==='Research agent output'&&v.agentId==='__other'&&(v.agentName||'').trim());
+    h+='<div class="vrow'+(need?' need':'')+'"><div class="bar"><span class="vname">{{'+esc(n)+'}}</span>'+(need?'<span class="pill w">Needs a label</span>':'')+'</div><div class="row field" style="margin-top:6px"><div><label>Label</label><input type="text" data-var="'+esc(n)+'" data-vf="label" value="'+esc(v.label||'')+'" placeholder="e.g. Research brief"></div><div><label>Comes from</label><select data-var="'+esc(n)+'" data-vf="source"><option value="">Choose…</option>'+SRC.map(function(s){return '<option'+(v.source===s?' selected':'')+'>'+s+'</option>'}).join('')+'</select></div></div>';
+    if(v.source==='Research agent output'){
+      h+='<div class="field"><label>Which research agent?</label><select data-var="'+esc(n)+'" data-vf="agentId"><option value="">Choose…</option>'+ras.map(function(x){return '<option value="'+esc(x.id)+'"'+(v.agentId===x.id?' selected':'')+'>'+esc(x.name)+(x.storeLabel?' (stored in '+esc(x.storeLabel)+')':'')+'</option>'}).join('')+'<option value="__other"'+(v.agentId==='__other'?' selected':'')+'>Not set up in this tool, I will describe it</option></select></div>';
+      if(v.agentId==='__other')h+='<div class="field"><label>Name or purpose of the research agent (becomes the label if you leave the label blank)</label><input type="text" data-var="'+esc(n)+'" data-vf="agentName" value="'+esc(v.agentName||'')+'" placeholder="e.g. Account research for outbound prospecting"></div>';
+    }
+    h+='<div class="field"><label>Definition (optional)</label><input type="text" data-var="'+esc(n)+'" data-vf="definition" value="'+esc(v.definition||'')+'" placeholder="What this contains, in a sentence"></div></div>';
+  });
+  box.innerHTML=h;
+}
+function updateFramePreview(){
+  var p=$('#framePrev');if(!p||!S.am)return;var f=S.am.frame||{},sm=f.subjectMode;
+  var subj=sm==='fixed'&&f.subject?'<span class="st">Subject: '+esc(f.subject)+'</span>\n\n':(sm==='agent'?'<span class="ag">Subject: [Generated by the agent]</span>\n\n':'');
+  p.innerHTML=subj+'<span class="st">'+esc(f.before||'')+'</span>\n\n<span class="ag">[Agent output appears here]</span>\n\n<span class="st">'+esc(f.after||'')+'</span>';
+}
+function verLabel(v){return 'v'+(v.version||1)+(v.promptVersion!=null?' · prompt v'+v.promptVersion:'')}
+function outputsHtml(m){
+  var groups=groupItems(m.id),count=agentItems(m.id).length;
+  var h='<div class="card"><div class="bar"><h2>Saved outputs ('+count+')</h2><button class="btn p sm" id="addItem" type="button">Add new output</button></div>';
+  if(S.im)h+=itemForm(m);
+  if(!count&&!S.im)h+='<div class="empty" style="margin-top:10px">No outputs yet. Run the agent in Outreach and paste what it produced.</div>';
+  groups.forEach(function(g){
+    h+='<div class="cgrp"><h3>'+esc(g.company)+' <span class="meta" style="font-weight:400">· '+g.cases.length+' output'+(g.cases.length===1?'':'s')+'</span></h3>';
+    g.cases.forEach(function(cs){
+      var who=cs.prospectName?esc(cs.prospectName)+(cs.prospectTitle?' <span class="meta">('+esc(cs.prospectTitle)+')</span>':''):'';
+      h+='<div class="item"><div class="bar"><b>'+(who||'Account output')+'</b><button class="btn sm" data-newver="'+esc(cs.key)+'" type="button">Add new version</button></div>';
+      cs.versions.forEach(function(v){
+        var latest=latestOf(cs)===v;
+        h+='<div class="ver"><div style="flex:1;min-width:200px"><span class="pill s">'+esc(verLabel(v))+'</span><span class="pill '+(isPub(v)?'ok':'w')+'">'+(isPub(v)?'Published':'Hidden from reviewers')+'</span>'+(latest&&cs.versions.length>1?'<span class="pill e">Latest</span>':'')+'<span class="meta">'+esc(shortDate(v.ts))+'</span>'+(m.type==='email'&&m.usesResearch?(function(){var r=v.researchItemId?one('items',v.researchItemId):null;return r?'<div class="meta">Research used: '+esc(r.company)+' '+esc(verLabel(r))+'</div>':(v.brief?'<div class="meta">Research brief pasted manually</div>':'<div class="meta" style="color:var(--warn)">No research attached</div>')})():'')+'<div class="prev">'+esc(v.output)+'</div></div><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-pubitem="'+esc(v.id)+'" type="button">'+(isPub(v)?'Unpublish':'Publish')+'</button><button class="btn sm" data-edititem="'+esc(v.id)+'" type="button">Edit</button><button class="btn sm d" data-delitem="'+esc(v.id)+'" type="button">Delete</button></span></div>';
+      });
+      h+='</div>';
+    });
+    h+='</div>';
+  });
+  return h+'</div>';
+}
+function itemForm(a){
+  var i=S.im,h='<div class="item" style="background:var(--surface);border-color:var(--accent)"><b>'+(i._existing?'Edit output':(i.version>1?'New version (v'+i.version+')':'New output'))+'</b>';
+  var fromResearch=a.type==='email'&&a.usesResearch&&a.linkedResearchId,showBrief=a.type==='email'&&!fromResearch;
+  if(fromResearch){
+    var cos=researchCompanies(a.linkedResearchId),inList=cos.some(function(c){return lc(c)===lc(i.company)});
+    var mode=i.coMode||(i.company&&!inList?'other':'list');
+    if(mode==='other')showBrief=true;
+    h+='<div class="row field"><div><label>Company (from the research agent\'s saved outputs)</label><select data-imco="1"><option value="">Choose a company…</option>'+cos.map(function(c){return '<option'+(mode==='list'&&lc(c)===lc(i.company)?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'<option value="__other"'+(mode==='other'?' selected':'')+'>A company with no saved research</option></select></div><div>'+(mode==='other'?'<label>Company</label><input type="text" data-im="company" value="'+esc(i.company)+'">':'<label>Research output used</label>'+researchSelect(a,i))+'</div></div>';
+    if(!cos.length)h+='<p class="meta" style="margin:6px 0 0;color:var(--warn)">The linked research agent has no saved outputs yet. Add those first, or choose "A company with no saved research".</p>';
+  }else{
+    h+='<div class="row field"><div><label>Company</label><input type="text" data-im="company" value="'+esc(i.company)+'"></div><div><label>Website (optional)</label><input type="text" data-im="url" value="'+esc(i.url||'')+'"></div></div>';
+  }
+  if(a.type==='email'||a.target==='prospect')h+='<div class="row field"><div><label>Prospect name</label><input type="text" data-im="prospectName" value="'+esc(i.prospectName||'')+'"></div><div><label>Prospect title</label><input type="text" data-im="prospectTitle" value="'+esc(i.prospectTitle||'')+'"></div></div>';
+  if(a.type==='email'&&((a.frame&&a.frame.subjectMode==='agent')||a.outputScope!=='portion'))h+='<div class="field"><label>Subject line the agent wrote (optional)</label><input type="text" data-im="subject" value="'+esc(i.subject||'')+'"></div>';
+  h+='<div class="field"><label>'+(a.type==='email'?(a.outputScope==='portion'?'Agent output (the part the agent writes)':'Email the agent wrote'):'Research output')+'</label><textarea class="mono" data-im="output" rows="9" placeholder="Paste the agent output from Outreach">'+esc(i.output||'')+'</textarea></div>';
+  if(showBrief)h+='<div class="field"><label>Research brief shown beside the email (optional)</label><textarea class="mono" data-im="brief" rows="4" placeholder="Paste the research this email was based on, if any.">'+esc(i.brief||'')+'</textarea></div>';
+  h+='<div class="field"><label style="display:flex;gap:8px;align-items:center;margin:0;font-size:.88rem;color:var(--fg)"><input type="checkbox" data-imc="published" '+(i.published!==false?'checked':'')+'> Published to reviewers</label></div>';
+  h+='<div style="margin-top:10px"><button class="btn p sm" id="saveItem" type="button">Save output</button> <button class="btn sm" id="cancelItem" type="button">Cancel</button> <span class="msg err" id="imMsg"></span></div></div>';
+  return h;
+}
+function researchSelect(a,i){
+  if(!i.company)return '<div class="meta" style="padding-top:8px">Choose a company first.</div>';
+  var arr=researchItemsFor(a.linkedResearchId,i.company);
+  if(!arr.length)return '<div class="meta" style="padding-top:8px">No research saved for this company.</div>';
+  return '<select data-imres="1">'+arr.slice().reverse().map(function(r,n){return '<option value="'+esc(r.id)+'"'+(i.researchItemId===r.id?' selected':'')+'>'+esc(verLabel(r))+' · '+esc(shortDate(r.ts))+(isPub(r)?'':' · hidden')+(n===0?' (latest)':'')+'</option>'}).join('')+'</select>';
+}
+function outcomeHtml(m){
+  return '<div class="card"><h3>Review outcome</h3><p class="meta" style="margin:2px 0 8px">After you read the feedback, mark where this agent stands. Reviewers see this the next time you publish the client page.</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn'+(m.outcome==='approved'?' g':'')+'" data-outcome="approved" type="button">Approved</button><button class="btn'+(m.outcome==='revisions'?' d':'')+'" data-outcome="revisions" type="button" style="'+(m.outcome==='revisions'?'border-color:var(--bad);':'')+'">Needs revisions</button>'+(m.outcome?'<button class="btn sm" data-outcome="" type="button">Clear</button>':'')+'<span class="msg" id="ocMsg"></span></div><div class="field"><label>Note to reviewers (optional, saved with the outcome)</label><textarea data-am="outcomeNote" rows="2" placeholder="e.g. We are tightening the tone and adding sources. Updated version coming next week.">'+esc(m.outcomeNote||'')+'</textarea></div></div>';
+}
+function resultsHtml(a){
+  var rs=agentReviews(a.id),crit=CRIT[a.type]||[];
+  var h='<div class="card"><div class="bar"><h3>Review results</h3><span><button class="btn p sm" id="exportAgent" type="button">Copy LLM export</button> <span class="msg" id="exMsg"></span></span></div>';
+  if(!rs.length)return h+'<div class="empty" style="margin-top:10px">No reviews yet. After the client responds, import their results from the home screen.</div></div>';
+  var who={};rs.forEach(function(r){who[r.reviewerId]=(r.reviewerName||'Anonymous')+(r.reviewerEmail?' ('+r.reviewerEmail+')':'')});
+  h+='<p class="meta">'+Object.keys(who).length+' reviewer'+(Object.keys(who).length===1?'':'s')+': '+Object.keys(who).map(function(k){return esc(who[k])}).join(', ')+'</p><div class="tw"><table><thead><tr><th>Criterion</th><th>Average</th></tr></thead><tbody>';
+  crit.forEach(function(c){var v=[];rs.forEach(function(r){if(r.ratings&&r.ratings[c[0]])v.push(r.ratings[c[0]])});h+='<tr><td>'+esc(c[1])+'</td><td>'+f1(avg(v))+' / 5</td></tr>'});
+  h+='</tbody></table></div>';
+  groupItems(a.id).forEach(function(g){g.cases.forEach(function(cs){cs.versions.forEach(function(i){
+    var ir=rs.filter(function(r){return r.itemId===i.id});if(!ir.length)return;
+    h+='<div class="item"><b>'+esc(i.company)+(i.prospectName?' · '+esc(i.prospectName):'')+'</b> <span class="pill s">'+esc(verLabel(i))+'</span>';
+    ir.forEach(function(r){
+      h+='<div style="margin-top:10px"><span class="meta"><b>'+esc(r.reviewerName||'Anonymous')+'</b>'+(r.verdict?' · '+esc(VERD[r.verdict]||''):'')+'</span><div class="meta">'+crit.map(function(c){return c[1]+' '+((r.answers&&r.answers[c[0]])||(r.ratings&&r.ratings[c[0]])||'–')}).join(' · ')+'</div>';
+      (r.annotations||[]).forEach(function(x){h+='<div style="font-size:.86rem;margin-top:3px"><span class="pill '+(x.type==='question'?'r':'w')+'">'+(x.type==='question'?'Question':'Comment')+'</span>“'+esc(x.quote)+'” — '+esc(x.text)+'</div>'});
+      (r.questions||[]).forEach(function(x){h+='<div style="font-size:.86rem;margin-top:3px"><span class="pill r">Question</span>'+esc(x.text)+'</div>'});
+      (r.tags||[]).forEach(function(t){h+='<span class="tag">'+esc(t)+'</span>'});
+      crit.forEach(function(c){var cm=r.comments&&r.comments[c[0]];if(cm)h+='<div style="font-size:.86rem;margin-top:3px"><b>'+esc(c[1])+':</b> '+esc(cm)+'</div>'});
+      if(r.note)h+='<div style="font-size:.88rem;margin-top:3px">“'+esc(r.note)+'”</div>';
+      h+='</div>';
+    });
+    h+='</div>';
+  })})});
+  return h+'</div>';
+}
+
+/* data used (shown to reviewers) */
+function dataUsed(a){
+  var l=[];
+  if(a.type==='research'){
+    l.push((a.source==='internal'?'Outreach data (calls, meetings and emails)':'Public web sources')+(a.webAccess==='yes'?' with access to the latest information on the web':''));
+    l.push('Researches one '+(a.target==='prospect'?'prospect (person)':'account (company)')+' at a time');
+    if(a.storeLabel)l.push('Saves its output to the '+(a.storeObject==='prospect'?'prospect':'account')+' field "'+a.storeLabel+'"');
+  }
+  var vs=a.variables||{};
+  Object.keys(vs).forEach(function(n){var v=vs[n];var lab=(v.label||'').trim()||(v.agentName||'').trim();if(!lab)return;var src=v.source==='Research agent output'?(v.agentId==='__other'?'research agent: '+(v.agentName||''):(v.agentId?'output of '+((one('agents',v.agentId)||{}).name||'a research agent'):'research agent output')):(v.source||'');l.push(lab+(v.definition?': '+v.definition:'')+(src?' ('+src+')':''))});
+  (a.otherSources||[]).forEach(function(o){if(o.detail||o.type)l.push(o.type+(o.detail?': '+o.detail:''))});
+  return l;
+}
+
+/* export + pack */
+function exportAgentMd(a){
+  var c=one('clients',a.clientId)||{name:''},rs=agentReviews(a.id),crit=CRIT[a.type]||[],L=[];
+  L.push('# Agent review results: '+a.name+' ('+c.name+')');
+  L.push('Type: '+typeLabel(a)+(a.step?' ('+a.step+')':'')+' · Prompt version: v'+(a.promptVersion||0)+' · Reviews: '+rs.length+(a.outcome?' · Outcome: '+(a.outcome==='approved'?'Approved':'Needs revisions'):''));L.push('');
+  L.push('## How to use this document');
+  L.push('Reviewers scored each saved output from 1 (poor) to 5 (excellent), left comments and picked tags. Outputs may exist in several versions, each tied to the prompt version that produced it, so compare versions to see whether changes helped. Use this to improve the prompt: (1) find recurring weaknesses by criterion, tag and comment; (2) quote the prompt lines likely causing them; (3) propose the smallest edits that fix them; (4) say which outputs to re-run. Treat reviewer comments as ground truth over the agent output.');L.push('');
+  L.push('## Criteria averages');crit.forEach(function(k){var v=[];rs.forEach(function(r){if(r.ratings&&r.ratings[k[0]])v.push(r.ratings[k[0]])});L.push('- '+k[1]+': '+f1(avg(v))+'/5')});L.push('');
+  L.push('## Setup');L.push('Data used:');dataUsed(a).forEach(function(d){L.push('- '+d)});
+  if(a.type==='email'&&a.outputScope==='portion'){var f=a.frame||{};L.push('Output is part of a larger email. Fixed text around it:');L.push('```text');L.push((f.subjectMode==='agent'?'Subject: [generated by the agent]\n':(f.subject?'Subject: '+f.subject+'\n':''))+(f.before||'')+'\n[AGENT OUTPUT]\n'+(f.after||''));L.push('```')}
+  L.push('');L.push('## Current prompt (v'+(a.promptVersion||0)+')');L.push('```text');L.push(a.promptText||'');L.push('```');
+  (a.promptHistory||[]).forEach(function(h){L.push('');L.push('Earlier prompt v'+h.v+':');L.push('```text');L.push(h.text||'');L.push('```')});
+  L.push('');L.push('## Plain-English summary shown to reviewers');L.push(a.summary||'(none)');L.push('');L.push('## Outputs and reviews');
+  groupItems(a.id).forEach(function(g){g.cases.forEach(function(cs){
+    L.push('');L.push('### '+cs.company+(cs.prospectName?' / '+cs.prospectName+(cs.prospectTitle?' ('+cs.prospectTitle+')':''):''));
+    cs.versions.forEach(function(i){
+      L.push('');L.push('#### Version '+(i.version||1)+' (prompt v'+(i.promptVersion!=null?i.promptVersion:'?')+')');
+      var br=briefFor(i);if(a.type==='email'&&br){L.push('Research brief it was based on:');L.push('```text');L.push(br);L.push('```')}
+      if(i.subject)L.push('Subject line: '+i.subject);
+      L.push('Agent output:');L.push('```text');L.push(i.output||'');L.push('```');
+      rs.filter(function(r){return r.itemId===i.id}).forEach(function(r){
+        L.push('- '+(r.reviewerName||'Anonymous')+': '+crit.map(function(k){return k[1]+' '+((r.ratings&&r.ratings[k[0]])||'–')}).join(', ')+(r.verdict?' | verdict: '+VERD[r.verdict]:'')+((r.tags||[]).length?' | tags: '+r.tags.join(', '):''));
+        crit.forEach(function(k){var cm=r.comments&&r.comments[k[0]];if(r.answers&&r.answers[k[0]])L.push('  - '+k[1]+' answer: '+r.answers[k[0]]);if(cm)L.push('  - '+k[1]+' comment: '+cm)});
+        (r.annotations||[]).forEach(function(x){L.push('  - '+(x.type==='question'?'question':'comment')+' on "'+x.quote+'": '+x.text)});
+        (r.questions||[]).forEach(function(x){L.push('  - question: '+x.text)});
+        if(r.note)L.push('  - note: '+r.note);
+      });
+    });
+  })});
+  return L.join('\n');
+}
+function copyText(t,el,ok){
+  var done=function(){if(el){el.textContent=ok;el.className='msg ok'}};
+  var fb=function(){if(el){el.textContent='Copy was blocked. Select and copy manually.';el.className='msg err'}};
+  try{navigator.clipboard.writeText(t).then(done,fb)}catch(e){fb()}
+}
+function copyFormatted(el,msgEl){
+  try{var r=document.createRange();r.selectNodeContents(el);var s=getSelection();s.removeAllRanges();s.addRange(r);var ok=document.execCommand('copy');s.removeAllRanges();msgEl.textContent=ok?'Copied. Paste it into Outlook.':'Copy was blocked. Use plain text instead.';msgEl.className='msg '+(ok?'ok':'err')}catch(e){msgEl.textContent='Copy was blocked. Use plain text instead.';msgEl.className='msg err'}
+}
+function buildPack(cid){
+  var c=one('clients',cid),ags=liveAgents(cid);
+  function snap(i){return {version:i.version||1,promptVersion:i.promptVersion!=null?i.promptVersion:0,output:i.output||'',brief:briefFor(i),subject:i.subject||''}}
+  return {v:3,packId:cid+'-'+Date.now().toString(36),clientId:cid,clientName:c.name,intro:c.intro||'',minutes:c.minutes||'',due:c.due||'',code:c.accessCode||'',
+    agents:ags.map(function(a){var items=[];groupItems(a.id).forEach(function(g){g.cases.forEach(function(cs){var pub=cs.versions.filter(isPub);if(!pub.length)return;var lt=pub[pub.length-1],prev=pub.slice(0,-1).reverse().map(snap);var s=snap(lt);items.push({id:lt.id,company:lt.company,url:lt.url||'',prospectName:lt.prospectName||'',prospectTitle:lt.prospectTitle||'',output:s.output,brief:s.brief,subject:s.subject,version:s.version,promptVersion:s.promptVersion,previous:prev})})});
+      return {id:a.id,name:a.name,type:a.type,step:a.step||'',target:a.target||'',source:a.source||'',webAccess:a.webAccess||'',outputScope:a.outputScope||'full',frame:a.outputScope==='portion'?(a.frame||{}):null,summary:a.summary||'',dataUsed:dataUsed(a),showPrompt:!!a.showPrompt,prompt:a.showPrompt?(a.promptText||''):'',linkedResearchId:a.linkedResearchId||'',promptVersion:a.promptVersion||0,outcome:a.outcome||'',outcomeNote:a.outcomeNote||'',items:items}})};
+}
+
+function emailOf(r){return (r.email||'').trim()}
+/* publish: one packs document per client, listing the emails allowed to read it. Firestore rules check the signed-in, verified email against this list. */
+function reviewerEmails(c){var seen={},out=[];(c.reviewers||[]).forEach(function(r){var e=lc(emailOf(r));if(validEmail(e)&&!seen[e]){seen[e]=1;out.push(e)}});return out}
+function writePack(cid){
+  if(!CO.__db)return Promise.reject(new Error('Not connected to the database'));
+  var c=one('clients',cid),pack=buildPack(cid);delete pack.code;
+  return Promise.resolve(CO.__db.collection('packs').doc(cid).set({id:cid,clientId:cid,reviewers:reviewerEmails(c),pack:pack,ts:Date.now()}));
+}
+function syncReviewers(cid){
+  var c=one('clients',cid);if(!c||!c.publishedTs||!CO.__db)return;
+  try{var r=CO.__db.collection('packs').doc(cid).update({reviewers:reviewerEmails(c)});if(r&&r.catch)r.catch(function(){})}catch(e){}
+}
+function publishToReviewers(cid){
+  var c=one('clients',cid),o=clone(c),pack=buildPack(cid);
+  if(!pack.agents.length)return Promise.reject(new Error('No published agents'));
+  if(!reviewerEmails(c).length)return Promise.reject(new Error('Add at least one reviewer with an email'));
+  return writePack(cid).then(function(){o.publishedTs=Date.now();put('clients',o);return {n:reviewerEmails(c).length}});
+}
+var WATCHING=false;
+function watchResults(){
+  if(!CO.__db||WATCHING)return;WATCHING=true;
+  try{CO.__db.collection('results').onSnapshot(function(snap){
+    var docs=normSnap(snap),ids={},rv=[],sb=[];
+    docs.forEach(function(d){ids[d.id]=1;Object.keys(d.reviews||{}).forEach(function(k){if(!d.reviews[k].preview)rv.push(d.reviews[k])});Object.keys(d.submissions||{}).forEach(function(k){if(!d.submissions[k].preview)sb.push(d.submissions[k])})});
+    D.reviews=D.reviews.filter(function(x){return !ids[x.reviewerId]}).concat(rv);ls('hub.reviews',D.reviews);
+    D.submissions=D.submissions.filter(function(x){return !ids[x.reviewerId]}).concat(sb);ls('hub.submissions',D.submissions);
+    softRender();
+  },function(){})}catch(e){}
+}
+/* a reviewer who opened the page before being found asks for access; grant it if their email is on a published client */
+var JOIN=[];function pendingHtml(){return ''}
+/* saves */
+function validEmail(s){return /^\S+@\S+\.\S+$/.test((s||'').trim())}
+function saveClientForm(){
+  var c=one('clients',S.cid),m=S.cm;if(!c||!m)return true;
+  var bad=m.reviewers.filter(function(r){return (r.name||r.email)&&!validEmail(r.email)});
+  if(bad.length){var e=$('#cmMsg');if(e){e.textContent='Check the reviewer email addresses.';e.className='msg err'}return false}
+  var o=clone(c);['reviewUrl','intro','minutes','due','accessCode'].forEach(function(k){o[k]=m[k]});
+  o.reviewers=m.reviewers.filter(function(r){return (r.name||'').trim()||(r.email||'').trim()});
+  o.publishedTs=c.publishedTs||null;
+  o.sentTs=m.sentTs||c.sentTs||null;o.feedbackSeenTs=c.feedbackSeenTs||null;
+  put('clients',o);S.cm=clone(o);S.dA=false;syncReviewers(c.id);return true;
+}
+function saveAgentForm(){
+  var m=S.am;if(!m)return false;var e=$('#amMsg');
+  function err(t){if(e){e.textContent=t;e.className='msg err'}return false}
+  if(!m.type)return err('Choose an agent type.');
+  if(!(m.name||'').trim())return err('Enter an agent name.');
+  if(m.type==='email'&&m.usesResearch&&!m.linkedResearchId)return err('Choose which research agent feeds this agent, or untick the box.');
+  ensureVars(m);
+  var miss=detectVars(m.promptText).filter(function(n){var v=m.variables[n];return !(v.label||'').trim()&&!(v.source==='Research agent output'&&v.agentId==='__other'&&(v.agentName||'').trim())});
+  if(miss.length)return err('Add a label for: '+miss.map(function(n){return '{{'+n+'}}'}).join(', '));
+  detectVars(m.promptText).forEach(function(n){var v=m.variables[n];if(!(v.label||'').trim()&&v.agentName)v.label=v.agentName.trim()});
+  var orig=m.isNew?null:one('agents',m.id),o=clone(m);delete o.isNew;o.name=m.name.trim();
+  var np=m.promptText||'',op=orig?(orig.promptText||''):'';
+  if(!orig){o.promptVersion=np.trim()?1:0;o.promptHistory=[]}
+  else if(hash(np)!==hash(op)){o.promptHistory=(orig.promptHistory||[]);if(op.trim())o.promptHistory=o.promptHistory.concat([{v:orig.promptVersion||0,ts:Date.now(),text:op}]);o.promptVersion=(orig.promptVersion||0)+1}
+  else{o.promptVersion=orig.promptVersion||0}
+  put('agents',o);S.aid=o.id;S.am=clone(o);S.dA=false;
+  return true;
+}
+function itemChanged(){return !!S.im&&JSON.stringify(S.im)!==S.imOrig}
+function saveItemForm(){
+  var i=S.im;if(!i)return true;var a=S.am||one('agents',S.aid);
+  var e=$('#imMsg');
+  if(!(i.company||'').trim()||!(i.output||'').trim()){if(e)e.textContent='Company and output are required.';return false}
+  var it=clone(i);delete it.coMode;delete it._existing;
+  it.agentId=a.id;it.clientId=a.clientId;it.company=it.company.trim();
+  if(!it.caseId)it.caseId=it.id;if(!it.version)it.version=1;if(it.promptVersion==null)it.promptVersion=a.promptVersion||0;
+  put('items',it);S.im=null;S.imOrig='';S.dI=false;return true;
+}
+function saveNewClient(){
+  if(!S.nc||!(S.nc.name||'').trim()){var e=$('#ncMsg');if(e)e.textContent='Enter a client name.';return false}
+  var c={id:uid('c'),name:S.nc.name.trim(),ts:Date.now(),accessCode:genCode(),reviewers:[]};put('clients',c);S.nc=null;S.dA=false;S.newId=c.id;return true;
+}
+function saveCurrent(){
+  if(S.v==='dash')return saveNewClient();
+  if(S.v==='client')return saveClientForm();
+  if(S.v==='agent'){if(S.im&&!saveItemForm())return false;if(S.am)return saveAgentForm()}
+  return true;
+}
+function openItem(it){S.im=it;S.imOrig=JSON.stringify(it);S.dI=false;render()}
+function guardItem(next){
+  if(!itemChanged()){next();return}
+  showModal('You have an unsaved output','You started an output and have not saved it. Save it first or discard it before you continue.',[
+    {label:'Save output',cls:'p',fn:function(){if(saveItemForm()){closeModal();render();next()}else{var m=$('#mMsg');if(m)m.textContent='Could not save yet. Add the company and output, or discard.'}}},
+    {label:'Discard and continue',cls:'d',fn:function(){S.im=null;S.imOrig='';S.dI=false;closeModal();render();next()}},
+    {label:'Keep editing',fn:closeModal}]);
+}
+function afterSaveModal(){
+  var m=S.am,cid=m.clientId,extra=(m.summary||'').trim()?'':'<br><br><b>Reminder:</b> the reviewer summary is empty. Reviewers read it to understand the agent. Open "What reviewers will read" and click Draft summary with AI.';
+  showModal('Agent saved','What would you like to do next?'+extra,[
+    {label:'Continue editing',fn:function(){closeModal();render()}},
+    {label:'Return to client page',cls:'p',fn:function(){closeModal();doGo('client',cid)}}]);
+}
+
+/* events */
+function bindInput(t){
+  var k;
+  if((k=t.getAttribute('data-nc'))){S.nc[k]=t.value;markDirty('a');return true}
+  if((k=t.getAttribute('data-cm'))){S.cm[k]=t.value;markDirty('a');if(k==='intro'||k==='minutes'||k==='due')introPreview();return true}
+  if(t.hasAttribute('data-rv')){var rr=S.cm.reviewers[+t.getAttribute('data-rv')];if(t.getAttribute('data-rvf')==='email'&&rr.email!==t.value)delete rr.uid;rr[t.getAttribute('data-rvf')]=t.value;markDirty('a');return true}
+  if(t.hasAttribute('data-fr')){S.am.frame[t.getAttribute('data-fr')]=t.value;markDirty('a');updateFramePreview();return true}
+  if(t.hasAttribute('data-var')){var n=t.getAttribute('data-var');S.am.variables[n][t.getAttribute('data-vf')]=t.value;markDirty('a');return true}
+  if(t.hasAttribute('data-os')){S.am.otherSources[+t.getAttribute('data-os')][t.getAttribute('data-osf')]=t.value;markDirty('a');return true}
+  if((k=t.getAttribute('data-am'))){S.am[k]=t.value;markDirty('a');return true}
+  if((k=t.getAttribute('data-imc'))){S.im[k]=t.checked;markDirty('i');return true}
+  if((k=t.getAttribute('data-im'))){S.im[k]=t.value;markDirty('i');return true}
+  if((k=t.getAttribute('data-amc'))){S.am[k]=t.checked;markDirty('a');return true}
+  return false;
+}
+document.addEventListener('input',function(ev){var t=ev.target;if(t.tagName==='SELECT')return;if(t.getAttribute){try{bindInput(t)}catch(e){}}});
+document.addEventListener('change',function(ev){
+  var t=ev.target;if(!t.getAttribute)return;
+  if(t.hasAttribute('data-imco')&&S.im){
+    var a=S.am,v=t.value;
+    if(v==='__other'){S.im.coMode='other';S.im.researchItemId='';S.im.company=''}
+    else if(v){S.im.coMode='list';S.im.company=v;var r=latestResearch(a.linkedResearchId,v);S.im.researchItemId=r?r.id:'';if(r&&r.url)S.im.url=r.url}
+    else{S.im.company='';S.im.researchItemId=''}
+    markDirty('i');render();return}
+  if(t.hasAttribute('data-imres')&&S.im){S.im.researchItemId=t.value;markDirty('i');return}
+  var handled=false;try{handled=bindInput(t)}catch(e){}if(!handled)return;
+  if(t.id==='typeSel'||t.id==='scopeSel'||t.id==='usesRes'||t.id==='subjSel'){render();return}
+  if(t.id==='promptTa'){renderVarsBox();return}
+  if(t.hasAttribute('data-var')&&(t.getAttribute('data-vf')==='source'||t.getAttribute('data-vf')==='agentId')){
+    var vv=S.am.variables[t.getAttribute('data-var')];
+    if(t.getAttribute('data-vf')==='agentId'&&vv.agentId&&vv.agentId!=='__other'&&!(vv.label||'').trim()){var ra=one('agents',vv.agentId);if(ra)vv.label=ra.storeLabel||ra.name}
+    renderVarsBox();
+  }
+});
+window.addEventListener('beforeunload',function(e){if(isDirty()){e.preventDefault();e.returnValue=''}});
+document.addEventListener('click',function(ev){
+  var t=ev.target.closest('button');if(!t)return;
+  var id=t.id;
+  if(t.hasAttribute('data-mact')){var f=S.acts&&S.acts[+t.getAttribute('data-mact')];if(f&&f.fn)f.fn();return}
+  if(id==='themeBtn'){var r=document.documentElement,c=r.getAttribute('data-theme');if(!c)c=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';r.setAttribute('data-theme',c==='dark'?'light':'dark');return}
+  if(t.hasAttribute('data-nav')){go(t.getAttribute('data-nav'));return}
+  if(t.hasAttribute('data-navgo')){go(t.getAttribute('data-navgo'),t.getAttribute('data-cid')||S.cid);return}
+  if(t.hasAttribute('data-client')){go('client',t.getAttribute('data-client'));return}
+  if(t.hasAttribute('data-agent')){var ag=one('agents',t.getAttribute('data-agent'));go('agent',ag.clientId,ag.id);return}
+  if(id==='newClientBtn'){S.nc={name:''};render();return}
+  if(id==='cancelClient'){S.nc=null;S.dA=false;render();return}
+  if(id==='saveClient'){if(saveNewClient()){var nid=S.newId;S.newId=null;doGo('client',nid)}return}
+  if(id==='impGo'){var im=$('#impMsg');try{var xa=JSON.parse($('#impIn').value),xn=0;['clients','agents','items'].forEach(function(col){(xa[col]||[]).forEach(function(o){if(o&&o.id){put(col,o);xn++}})});im.textContent='Imported '+xn+' records.';im.className='msg ok';render()}catch(e){im.textContent='That does not look like an export file.';im.className='msg err'}return}
+  if(id==='saveCm'){if(saveClientForm()){render();var mm=$('#cmMsg');if(mm){mm.textContent='Saved.';mm.className='msg ok'}}return}
+  if(id==='addRv'){S.cm.reviewers.push({name:'',email:''});markDirty('a');render();return}
+  if(t.hasAttribute('data-rmrv')){S.cm.reviewers.splice(+t.getAttribute('data-rmrv'),1);markDirty('a');render();return}
+  if(id==='genCode'){S.cm.accessCode=genCode();markDirty('a');render();return}
+  if(id==='pubRv'){if(S.dA&&!saveClientForm())return;var mp=$('#askMsg');mp.textContent='Publishing…';mp.className='msg';publishToReviewers(S.cid).then(function(r){S.cm=null;S.pubMsg='Published. The '+r.n+' reviewer email'+(r.n===1?'':'s')+' on this list can now sign in and open this review.';render()}).catch(function(e){mp.textContent=(e&&e.message)||'Could not publish.';mp.className='msg err'});return}
+  if(id==='copyLink'){copyText(REVIEW_APP,$('#askMsg'),'Link copied. Share the page with reviewers from its Share menu.');return}
+  if(id==='previewRv'){try{localStorage.setItem('rv.preview','1')}catch(e){}location.reload();return}
+  if(id==='markRepub'){var c5=one('clients',S.cid),o5=clone(c5);o5.publishedTs=Date.now();if(!o5.reviewUrl)o5.reviewUrl=(S.cm&&S.cm.reviewUrl)||REVIEW_APP;put('clients',o5);if(S.cm){S.cm.publishedTs=o5.publishedTs;S.cm.reviewUrl=o5.reviewUrl}render();return}
+  if(id==='draftEmail'){if(S.dA&&!saveClientForm())return;S.emailOpen=!S.emailOpen;render();return}
+  if(id==='copyFmt'){copyFormatted($('#mailCopy'),$('#emMsg'));return}
+  if(id==='copyTxt'){copyText(buildEmail(one('clients',S.cid)).text,$('#emMsg'),'Copied as plain text.');return}
+  if(id==='markSent'){var c6=one('clients',S.cid),o6=clone(c6);o6.sentTs=Date.now();put('clients',o6);S.cm=null;render();return}
+  if(id==='markSeen'){var c7=one('clients',S.cid),o7=clone(c7);o7.feedbackSeenTs=Date.now();put('clients',o7);S.cm=null;render();return}
+  if(id==='delClient'){if(t.getAttribute('data-arm')==='1'){var cid=S.cid;clientAgents(cid).forEach(function(a2){agentItems(a2.id).forEach(function(i){del('items',i.id)});del('agents',a2.id)});del('clients',cid);S.dA=false;S.dI=false;doGo('dash')}else{t.setAttribute('data-arm','1');t.textContent='Click again to delete everything'}return}
+  if(id==='newAgentBtn'){go('agent',S.cid,'new');return}
+  if(id==='exportClient'){copyText(clientAgents(S.cid).map(exportAgentMd).join('\n\n---\n\n'),$('#exMsg'),'Copied. Paste into Claude.');return}
+  if(id==='saveAm'){if(saveAgentForm()){render();afterSaveModal()}return}
+  if(id==='pubAm'){S.am.status='live';if(saveAgentForm()){render();var pm=$('#amMsg');if(pm){pm.textContent='Published. Ask Claude to republish the client page when you are ready.';pm.className='msg ok'}}else{S.am.status='draft'}return}
+  if(id==='unpubAm'){S.am.status='draft';if(saveAgentForm()){render();var um=$('#amMsg');if(um){um.textContent='Unpublished. Hidden from reviewers.';um.className='msg ok'}}else{S.am.status='live'}return}
+  if(t.hasAttribute('data-outcome')){var ag3=one('agents',S.aid),o3=clone(ag3);o3.outcome=t.getAttribute('data-outcome');o3.outcomeNote=S.am.outcomeNote||'';o3.outcomeTs=Date.now();put('agents',o3);S.am.outcome=o3.outcome;render();return}
+  if(id==='addOs'){S.am.otherSources.push({type:'Seller content',detail:''});markDirty('a');render();return}
+  if(t.hasAttribute('data-rmos')){S.am.otherSources.splice(+t.getAttribute('data-rmos'),1);markDirty('a');render();return}
+  if(id==='delAgent'){if(t.getAttribute('data-arm')==='1'){var cid2=S.am.clientId;agentItems(S.am.id).forEach(function(i){del('items',i.id)});del('agents',S.am.id);S.dA=false;S.dI=false;doGo('client',cid2)}else{t.setAttribute('data-arm','1');t.textContent='Click again to delete'}return}
+  if(id==='draftSum'){
+    var pt=(S.am.promptText||'').trim(),msg=$('#sumMsg');if(!pt){msg.textContent='Paste the prompt first.';msg.className='msg err';return}
+    ensureVars(S.am);var vl=detectVars(pt).map(function(n){var v=S.am.variables[n]||{};return '{{'+n+'}} = '+(v.label||v.agentName||'unlabeled')+(v.definition?' ('+v.definition+')':'')}).join('\n');
+    var sp=null;try{sp=window.claude&&window.claude.use?window.claude.use('sample'):null}catch(e){}
+    if(!sp){var scope0=S.am.type==='email'?(S.am.outputScope==='portion'?'The agent writes only part of an email; the rest is fixed text.':'The agent writes a full email.'):'The agent is a research agent.';var ask0='You are helping an Outreach consultant explain an AI agent to a client reviewer who has not seen its prompt. Read the agent prompt below and write a plain-English summary: first one sentence starting "This agent", then 4 to 6 short bullets (each starting with "- ") covering what it does, what data it uses, what it produces, and the main rules it follows such as length, tone and banned things. Refer to data by its plain label, never by template variable names. No jargon, no mention of prompts. Maximum 120 words.\n\n'+scope0+'\nVariable labels:\n'+vl+'\n\nPROMPT:\n'+pt;copyText(ask0,msg,'Copied. Paste it into Claude or Gemini, then paste the answer into the summary box below.');return}
+    msg.textContent='Drafting…';msg.className='msg';
+    sp.then(function(sample){
+      if(!sample)throw {code:'none'};
+      var scope=S.am.type==='email'?(S.am.outputScope==='portion'?'The agent writes only part of an email; the rest is fixed text.':'The agent writes a full email.'):'The agent is a research agent.';
+      var ask='You are helping an Outreach consultant explain an AI agent to a client reviewer who has not seen its prompt. Read the agent prompt below and write a plain-English summary: first one sentence starting "This agent", then 4 to 6 short bullets (each starting with "- ") covering what it does, what data it uses, what it produces, and the main rules it follows such as length, tone and banned things. Refer to data by its plain label, never by template variable names. No jargon, no mention of prompts. Maximum 120 words.\n\n'+scope+'\nVariable labels:\n'+vl+'\n\nPROMPT:\n'+pt;
+      return sample(ask,{modelTier:'quick'});
+    }).then(function(r){S.am.summary=((r&&r.text)||'').trim();markDirty('a');render();var m2=$('#sumMsg');if(m2){m2.textContent='Draft added. Edit it, then Save agent.';m2.className='msg ok'}}).catch(function(e){var m3=$('#sumMsg');if(m3){m3.textContent=(e&&e.code==='none')?'Drafting is unavailable here. Write the summary yourself.':'Could not draft. Try again or write it yourself.';m3.className='msg err'}});
+    return}
+  if(id==='addItem'){
+    if(S.am&&S.am.isNew){var e0=$('#amMsg');if(e0){e0.textContent='Save the agent first, then add outputs.';e0.className='msg err'}return}
+    guardItem(function(){var ag2=S.am;var i={id:uid('i'),company:'',url:'',prospectName:'',prospectTitle:'',output:'',brief:'',subject:'',researchItemId:'',version:1,promptVersion:ag2.promptVersion||0,published:true,ts:Date.now()};i.caseId=i.id;openItem(i)});return}
+  if(t.hasAttribute('data-newver')){var key=t.getAttribute('data-newver');guardItem(function(){var base=null,max=0;agentItems(S.am.id).forEach(function(x){if((x.caseId||x.id)===key){if((x.version||1)>=max){max=x.version||1;base=x}}});if(!base)return;
+    var i={id:uid('i'),caseId:key,version:max+1,promptVersion:S.am.promptVersion||0,company:base.company,url:base.url||'',prospectName:base.prospectName||'',prospectTitle:base.prospectTitle||'',output:'',brief:base.brief||'',subject:'',researchItemId:base.researchItemId||'',published:true,ts:Date.now()};
+    if(S.am.type==='email'&&S.am.usesResearch&&S.am.linkedResearchId){var lr=latestResearch(S.am.linkedResearchId,base.company);if(lr)i.researchItemId=lr.id}
+    openItem(i)});return}
+  if(t.hasAttribute('data-edititem')){var iid=t.getAttribute('data-edititem');guardItem(function(){var it=clone(one('items',iid));it._existing=true;openItem(it)});return}
+  if(t.hasAttribute('data-pubitem')){var it2=one('items',t.getAttribute('data-pubitem')),o2=clone(it2);o2.published=!isPub(it2);put('items',o2);render();return}
+  if(t.hasAttribute('data-delitem')){if(t.getAttribute('data-arm')==='1'){del('items',t.getAttribute('data-delitem'));render()}else{t.setAttribute('data-arm','1');t.textContent='Click again'}return}
+  if(id==='cancelItem'){if(itemChanged()){showModal('Discard this output?','The output you started has not been saved.',[{label:'Save output',cls:'p',fn:function(){if(saveItemForm()){closeModal();render()}else{var m=$('#mMsg');if(m)m.textContent='Add the company and output first.'}}},{label:'Discard',cls:'d',fn:function(){S.im=null;S.imOrig='';S.dI=false;closeModal();render()}},{label:'Keep editing',fn:closeModal}])}else{S.im=null;S.imOrig='';S.dI=false;render()}return}
+  if(id==='saveItem'){if(saveItemForm())render();return}
+  if(id==='exportAgent'){copyText(exportAgentMd(one('agents',S.aid)),$('#exMsg'),'Copied. Paste into Claude.');return}
+});
+document.addEventListener('keyup',function(ev){if(ev.target.id==='introTa'&&S.cm)introPreview()});
+boot();
+setTimeout(function(){if(!S.booted){S.booted=true;setStatus('Saving in this browser only',false);render()}},4000);
+})();
+</script>
+<script type="text/plain" id="tpl-rv-html">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one shared review app. Opens only for people Outreach added; the database enforces who can read which review. Home = welcome + agents by status. Review = output (left, fully visible) beside a sticky scoring panel (right): answered questions collapse, the next one opens, overall decision stays pinned at the bottom. */
+:root{
+  --bg:#F5F7F8; --surface:#FFFFFF; --fg:#16212B; --muted:#5A6874; --line:#D9E0E5;
+  --accent:#0B6E6E; --accent-soft:#DDF0EF; --accent-fg:#FFFFFF;
+  --good:#1F7A4D; --good-soft:#E2F3EA; --bad:#A3302B; --bad-soft:#FBE7E5; --warn:#9A5B00; --warn-soft:#FBEFD9;
+  --blue:#2457A6; --blue-soft:#E3ECFA; --code-bg:#EEF2F4; --mail:#FFFFFF; --hl:#FFF3C4; --hlq:#DCEBFF;
+  --font-body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#10181F; --surface:#17222B; --fg:#E7EDF1; --muted:#9AA9B5; --line:#2A3945;
+  --accent:#4FC3BE; --accent-soft:#16363A; --accent-fg:#0B1A1F;
+  --good:#6FD0A0; --good-soft:#143326; --bad:#F08A84; --bad-soft:#3A1C1B; --warn:#F0B35A; --warn-soft:#3A2D14;
+  --blue:#8DB5F2; --blue-soft:#1B2B45; --code-bg:#1C2A34; --mail:#1B2832; --hl:#4A3F14; --hlq:#1F3556; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10181F; --surface:#17222B; --fg:#E7EDF1; --muted:#9AA9B5; --line:#2A3945;
+  --accent:#4FC3BE; --accent-soft:#16363A; --accent-fg:#0B1A1F;
+  --good:#6FD0A0; --good-soft:#143326; --bad:#F08A84; --bad-soft:#3A1C1B; --warn:#F0B35A; --warn-soft:#3A2D14;
+  --blue:#8DB5F2; --blue-soft:#1B2B45; --code-bg:#1C2A34; --mail:#1B2832; --hl:#4A3F14; --hlq:#1F3556; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:15px;line-height:1.55;padding-inline:16px}
+.wrap{max-width:960px;margin:0 auto;padding-block:24px 70px}
+.wrap.wide{max-width:1320px}
+h1{font-size:1.5rem;margin:0 0 6px;letter-spacing:-.01em;text-wrap:balance}
+h2{font-size:1.1rem;margin:0}
+h3{font-size:1rem;margin:0}
+.meta{font-size:.86rem;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:14px}
+label{display:block;font-size:.8rem;font-weight:600;color:var(--muted);margin:0 0 4px}
+input[type=text],input[type=email],textarea{width:100%;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+textarea{resize:vertical;min-height:64px;font-size:.92rem}
+:is(input,textarea,button,summary):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{font:inherit;font-weight:600;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:9px 16px;cursor:pointer}
+.btn.p{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn.sm{padding:5px 10px;font-size:.82rem}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.msg{font-size:.86rem}.msg.err{color:var(--bad)}.msg.ok{color:var(--good)}
+.gate{max-width:440px;margin:10vh auto 0}
+.gate input.code{text-align:center;font-family:var(--font-mono);font-size:1.3rem;letter-spacing:.2em;text-transform:uppercase;margin:12px 0}
+.pill{display:inline-block;font-size:.74rem;font-weight:600;padding:2px 9px;border-radius:99px;margin-right:4px}
+.pill.r{background:var(--blue-soft);color:var(--blue)}.pill.e{background:var(--accent-soft);color:var(--accent)}
+.pill.ok{background:var(--good-soft);color:var(--good)}.pill.w{background:var(--warn-soft);color:var(--warn)}.pill.s{background:var(--code-bg);color:var(--muted)}.pill.b{background:var(--bad-soft);color:var(--bad)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-bottom:8px}
+.ac{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.prog{height:6px;border-radius:99px;background:var(--code-bg);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--accent)}
+.steps{margin:8px 0 0;padding-left:1.2rem}.steps li{margin-bottom:4px}
+.sec{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700;margin:0 0 8px}
+.bh{display:flex;align-items:center;gap:8px;margin:18px 0 8px}
+.bh h2{font-size:1rem}.bh .ct{font-size:.78rem;font-weight:700;background:var(--code-bg);color:var(--muted);padding:1px 8px;border-radius:99px}
+.out{font-size:.92rem;white-space:pre-wrap;word-break:break-word;background:var(--code-bg);border-radius:8px;padding:14px;line-height:1.65}
+.out a,.mail a{color:var(--accent);word-break:break-all}
+.mail{background:var(--mail);border:1px solid var(--line);border-radius:8px;padding:16px 18px;word-break:break-word;line-height:1.7;font-size:.96rem}
+.mail .blk{white-space:pre-wrap;margin-bottom:12px}.mail .blk:last-child{margin-bottom:0}
+.mail .st{color:var(--muted)}
+.mail .ag{background:var(--hl);border-radius:6px;padding:8px 10px;color:var(--fg)}
+.mail .var{font-family:var(--font-mono);font-size:.82rem;background:var(--code-bg);padding:0 4px;border-radius:4px}
+mark.hl{background:#FFD84D;color:#16212B;border-radius:3px;padding:0 1px;cursor:pointer;box-decoration-break:clone}
+mark.hl.q{background:#9CC8FF}
+mark.hl::after{content:attr(data-n);font-size:.65rem;font-weight:700;vertical-align:super;margin-left:1px;color:#16212B}
+mark.hl.flash{outline:3px solid var(--accent)}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 14px}
+.np{font:inherit;font-size:.84rem;font-weight:600;padding:6px 11px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer;display:flex;align-items:center;gap:7px}
+.np[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.dot{width:9px;height:9px;border-radius:50%;border:2px solid var(--line);flex:none}.dot.done{background:var(--good);border-color:var(--good)}.dot.part{border-color:var(--warn);background:var(--warn-soft)}
+.lnk{font:inherit;font-size:.82rem;background:none;border:0;color:var(--accent);cursor:pointer;padding:0;font-weight:600}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font:inherit;font-size:.82rem;font-weight:500;padding:5px 10px;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.chip.g[aria-pressed="true"]{background:var(--good-soft);border-color:var(--good);color:var(--good);font-weight:600}
+.chip.b[aria-pressed="true"]{background:var(--bad-soft);border-color:var(--bad);color:var(--bad);font-weight:600}
+.sub{font-size:.76rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600;margin:12px 0 6px}
+.about ul{margin:6px 0;padding-left:1.2rem}.about p{margin:4px 0}
+details>summary{cursor:pointer;font-weight:600}
+pre.pr{font-family:var(--font-mono);font-size:.76rem;white-space:pre-wrap;word-break:break-word;background:var(--code-bg);border-radius:8px;padding:12px;max-height:320px;overflow:auto}
+.banner{border-radius:10px;padding:12px 16px;margin-bottom:12px;font-weight:600}
+.banner.ok{background:var(--good-soft);color:var(--good)}.banner.w{background:var(--warn-soft);color:var(--warn)}.banner.b{background:var(--bad-soft);color:var(--bad)}.banner small{display:block;font-weight:400;margin-top:4px;color:var(--fg)}
+.me{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.rv{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(340px,.85fr);gap:16px;align-items:start}
+.rt{position:sticky;top:12px;max-height:calc(100vh - 24px);display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.rt .sc{overflow:auto;flex:1;min-height:0;padding:14px 14px 6px}
+.rt .bt{flex:none;border-top:2px solid var(--accent);padding:12px 14px;background:var(--surface)}
+.pg{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.drow{display:flex;justify-content:space-between;gap:8px;align-items:center;width:100%;text-align:left;font:inherit;font-size:.86rem;border:1px solid var(--line);border-left-width:5px;border-radius:8px;background:var(--bg);color:var(--fg);padding:6px 10px;margin-bottom:5px;cursor:pointer}
+.drow.g{border-left-color:var(--good)}.drow.w{border-left-color:var(--warn)}.drow.x{border-left-color:var(--bad)}
+.drow span.v{color:var(--muted);font-size:.8rem;text-align:right}
+.prow{display:block;width:100%;text-align:left;font:inherit;font-size:.86rem;color:var(--fg);padding:6px 10px;border:1px dashed var(--line);border-radius:8px;margin-bottom:5px;background:var(--bg);cursor:pointer}
+.prow:hover{border-color:var(--accent);border-style:solid}
+.hint{background:var(--hl);color:var(--fg);border:2px dashed #D9A400;border-radius:10px;padding:10px 12px;font-weight:600;margin:0 0 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.fs{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.fs button{font:inherit;font-weight:700;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:6px;padding:2px 9px;cursor:pointer}
+.jump{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
+.jump button{font:inherit;font-size:.78rem;font-weight:600;border:1px solid var(--line);background:var(--bg);color:var(--accent);border-radius:99px;padding:3px 10px;cursor:pointer}
+.donebox{background:var(--good-soft);color:var(--good);border-radius:8px;padding:8px 10px;font-weight:700;margin-bottom:8px}
+.todo{font-size:.82rem;margin:6px 0 0}
+.todo button{font:inherit;font-size:.82rem;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;font-weight:600;text-align:left}
+.rv .lf .out{font-size:calc(.92rem*var(--fs,1))}
+.rv .lf .mail{font-size:calc(.96rem*var(--fs,1))}
+.cq{border:2px solid var(--accent);border-radius:10px;padding:12px;margin:8px 0 10px;background:var(--bg)}
+.cq .k{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:var(--accent)}
+.cq h3{margin:2px 0 8px}
+.opt{display:block;width:100%;text-align:left;font:inherit;font-weight:600;font-size:.9rem;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg);padding:9px 12px;margin-bottom:6px;cursor:pointer}
+.opt:hover{border-color:var(--accent)}
+.opt[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.vb{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 8px}
+.vb button{font:inherit;font-weight:700;font-size:.86rem;padding:10px 6px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.vb button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.req{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:2px 8px;border-radius:99px;background:var(--bad-soft);color:var(--bad)}
+.req.ok{background:var(--good-soft);color:var(--good)}
+.ann{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:.86rem;background:var(--bg)}
+.ann q{display:block;color:var(--muted);font-size:.8rem;margin-bottom:3px;cursor:pointer}
+.tip{font-size:.82rem;color:var(--muted);margin:0 0 8px}
+#selpop{position:fixed;z-index:60;display:flex;gap:4px;background:var(--fg);padding:4px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+#selpop button{font:inherit;font-size:.82rem;font-weight:600;border:0;border-radius:6px;padding:5px 10px;cursor:pointer;background:var(--surface);color:var(--fg)}
+.adm textarea{font-family:var(--font-mono);font-size:.75rem}
+[hidden]{display:none!important}
+@media(max-width:940px){.rv{grid-template-columns:1fr}.rt{position:static;max-height:none;display:block}.rt .sc{overflow:visible}.rt .bt{position:sticky;bottom:0;z-index:20}}
+</style>
+
+<div class="wrap" id="app"></div>
+<div id="selpop" hidden><button type="button" data-selact="comment">Comment</button><button type="button" data-selact="question">Ask a question</button></div>
+
+</script>
+<script type="text/plain" id="tpl-rv-js">
+(function(){
+var $=function(s){return document.querySelector(s)};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function ls(k,v){try{if(v===undefined){var x=localStorage.getItem(k);return x?JSON.parse(x):null}localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
+function linkify(t){return esc(t).replace(/(https?:\/\/[^\s<)]+)/g,function(u){return '<a href="'+u+'" target="_blank" rel="noopener noreferrer">'+u+'</a>'})}
+function uid(p){return p+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function clone(o){return JSON.parse(JSON.stringify(o))}
+function normSnap(snap){
+  try{
+    var docs=snap&&snap.docs?snap.docs:(Array.isArray(snap)?snap:null);
+    if(!docs&&snap&&typeof snap.forEach==='function'){docs=[];snap.forEach(function(d){docs.push(d)})}
+    if(!docs)return [];
+    return docs.map(function(d){var o=typeof d.data==='function'?d.data():(d.data||d);o=Object.assign({},o);if(!o.id&&d.id)o.id=d.id;return o}).filter(function(o){return o&&o.id});
+  }catch(e){return []}
+}
+
+/* Criteria, in priority order. Each question has its own answer options. Accuracy is first and decisive. */
+var CRIT={
+ research:[
+  {k:'accuracy',n:'Accuracy',key:1,q:'Are the facts about this company correct?',o:[[5,'Everything checks out'],[3,'A small error, easy to fix'],[2,'A significant error'],[1,'Mostly wrong or made up']]},
+  {k:'relevance',n:'Relevance',q:'Is this useful for selling to this company?',o:[[5,'Directly useful'],[3,'Somewhat useful'],[1,'Not useful for our selling']]},
+  {k:'recency',n:'Recency',q:'Are the signals recent?',o:[[5,'Current and clearly dated'],[3,'A mix of current and outdated'],[1,'Mostly outdated or undated']]},
+  {k:'completeness',n:'Completeness',q:'Does it cover what a rep would need?',o:[[5,'Everything I would want'],[3,'Missing some things'],[1,'Too thin to use']]},
+  {k:'sources',n:'Verifiability',q:'Can you trace claims to a source?',o:[[5,'Sources given and they hold up'],[3,'Some sources, some unverifiable'],[1,'I cannot verify it']]}],
+ email:[
+  {k:'accuracy',n:'Accuracy',key:1,q:'Is everything in the email true and consistent with the research?',o:[[5,'Everything is correct'],[3,'A small error, easy to fix'],[2,'A significant error'],[1,'Mostly wrong or made up']]},
+  {k:'message',n:'Message strength',q:'Would this make the reader want to reply?',o:[[5,'Yes, a clear reason to reply'],[3,'Decent but generic'],[1,'Weak or off target']]},
+  {k:'tone',n:'Tone',q:'How does it sound?',o:[[5,'Natural and professional'],[3,'Slightly off'],[1,'Robotic or wrong tone']]},
+  {k:'language',n:'Language',q:'How is the wording?',o:[[5,'Clean and natural'],[3,'A few awkward phrases'],[1,'Needs rewriting']]},
+  {k:'length',n:'Length',q:'Is it the right length for a cold email?',o:[[5,'About right'],[3,'A bit long or short'],[1,'Far too long or short']]},
+  {k:'structure',n:'Structure',q:'Is it easy to follow and scan?',o:[[5,'Flows well'],[3,'Slightly disorganized'],[1,'Hard to follow']]}]
+};
+var TAGS={
+ research:{good:['Accurate','Recent','Useful for outreach','Clear and organized'],bad:['Inaccurate','Missing important info','Out of date','Wrong company','Too generic','Too long or hard to read']},
+ email:{good:['Accurate','Tone is right','Sounds natural','Message is strong','I would send this'],bad:['Inaccurate','Tone is off','Sounds robotic','Message is weak','Too generic','Too long','Wrong angle for this person','Weak call to action']}
+};
+var VERD=[['use','Use as is'],['edit','Needs edits'],['no','Not usable']];
+var st={pack:null,packs:[],view:'boot',aid:null,idx:0,db:null,isAdmin:false,uid:'',dbRev:null,dbSub:null,info:ls('rv.info')||{name:'',email:''},me:{id:''},local:[],localSub:[],resDoc:null,fs:+(ls('rv.fs')||1),draft:null,saveT:null,toast:'',step:null,more:false,annDraft:null,selTmp:null,reqMsg:''};
+
+function lkey(){return 'rv.rev.'+st.pack.clientId}
+function skey(){return 'rv.sub.'+st.pack.clientId}
+function loadLocal(){st.local=ls(lkey())||[];st.localSub=ls(skey())||[]}
+function merge(db,loc){var m={};(loc||[]).forEach(function(x){m[x.id]=x});(db||[]).forEach(function(x){var y=m[x.id];if(!y||(x.ts||0)>(y.ts||0))m[x.id]=x});return Object.keys(m).map(function(k){return m[k]})}
+function allRev(){return merge(st.dbRev,st.local)}
+function allSub(){return merge(st.dbSub,st.localSub)}
+function myRev(itemId){var id=st.me.id+'__'+itemId,r=allRev();for(var i=0;i<r.length;i++)if(r[i].id===id)return r[i];return null}
+function mySub(aid){var id=st.me.id+'__'+aid,r=allSub();for(var i=0;i<r.length;i++)if(r[i].id===id)return r[i];return null}
+function agentById(id){return st.pack.agents.filter(function(a){return a.id===id})[0]}
+function accFail(r){var v=r&&r.ratings&&r.ratings.accuracy;return !!v&&v<=2}
+function missing(a,r){
+  var out=[],c=CRIT[a.type],rt=(r&&r.ratings)||{};
+  if(!accFail(r))c.forEach(function(x){if(!rt[x.k])out.push(x.n)});
+  if(!(r&&r.verdict))out.push('Overall decision');
+  return out;
+}
+function revDone(a,r){return !!r&&missing(a,r).length===0}
+function revPart(r){if(!r)return false;for(var k in (r.ratings||{}))if(r.ratings[k])return true;return !!(r.verdict||(r.tags&&r.tags.length)||r.note||(r.annotations&&r.annotations.length)||(r.questions&&r.questions.length))}
+function agentMissing(a){var out=[];a.items.forEach(function(it,i){var r=(a.id===st.aid&&i===st.idx&&st.draft)?st.draft:myRev(it.id),m=missing(a,r);if(m.length)out.push({i:i,name:it.prospectName||it.company,miss:m})});return out}
+function itemDone(a,it){return revDone(a,myRev(it.id))}
+function agentDone(a){var d=0;a.items.forEach(function(it){if(itemDone(a,it))d++});return d}
+function agentStatus(a){
+  var s=mySub(a.id);if(s&&s.status==='submitted')return 'done';
+  if(s&&s.status==='editing')return 'progress';
+  for(var i=0;i<a.items.length;i++)if(revPart(myRev(a.items[i].id)))return 'progress';
+  return 'new';
+}
+
+/* connection: access is decided by the database, not by this page. A reviewer can only read the packs Outreach wrote under their own user id. */
+function init(){
+  var u=null,d=null;
+  try{u=window.claude&&window.claude.use?window.claude.use('user'):null}catch(e){}
+  try{d=window.claude&&window.claude.use?window.claude.use('db'):null}catch(e){}
+  Promise.all([u||Promise.resolve(null),d||Promise.resolve(null)]).then(function(r){
+    var user=r[0];st.db=r[1]||null;
+    try{st.isAdmin=!!(user&&((user.canEdit&&user.canEdit())||(user.isOwner&&user.isOwner())))}catch(e){}
+    var pid=null,pme=null;
+    try{pid=user&&user.id?user.id():null}catch(e){}
+    try{pme=user&&user.me?user.me():null}catch(e){}
+    return Promise.all([Promise.resolve(pid).catch(function(){return null}),Promise.resolve(pme).catch(function(){return null})]);
+  }).then(function(x){
+    if(x[0]&&typeof x[0]==='string'){st.uid=x[0];st.me.id=x[0]}
+    var me=x[1]||{};
+    if(me.name&&!st.info.name)st.info.name=me.name;
+    if(me.email){st.info.email=me.email;st.authEmail=me.email}
+    if(!st.uid||!st.db||!st.authEmail){renderMsg('Sign in to open this review','This page needs to know who you are. Reload and sign in with your email.');return}
+    watchPacks();
+  }).catch(function(){renderMsg('Something went wrong','Reload the page and try again.')});
+}
+function renderMsg(title,text){
+  $('#app').className='wrap';
+  $('#app').innerHTML='<div class="gate card"><h1>'+esc(title)+'</h1><p class="meta">'+esc(text||'')+'</p></div>';
+}
+function docData(r){if(!r)return null;var c=[r];try{c.push(typeof r.data==='function'?r.data():r.data)}catch(e){}for(var i=0;i<c.length;i++)if(c[i]&&typeof c[i]==='object'&&(c[i].packs||c[i].reviews||c[i].submissions))return c[i];return null}
+function watchPacks(){
+  var col=st.db.collection('packs'),q=st.isAdmin?col:col.where('reviewers','array-contains',String(st.authEmail||'').toLowerCase());
+  function handle(snap){
+    st.packs=normSnap(snap).map(function(d){var p=d.pack;if(p&&st.isAdmin)p.preview=true;return p}).filter(function(p){return p&&p.clientId&&p.agents});
+    if(st.view==='boot'||st.view==='noaccess'||st.view==='choose'){routePacks()}
+    else if(st.pack){var np=st.packs.filter(function(p){return p.clientId===st.pack.clientId})[0];if(np&&st.view==='dash'){st.pack=np;renderDash()}else if(np&&st.view!=='review')st.pack=np}
+  }
+  try{q.onSnapshot(handle,function(){if(st.view==='boot'){st.packs=[];routePacks()}})}catch(e){st.packs=[];routePacks()}
+  setTimeout(function(){if(st.view==='boot')routePacks()},8000);
+}
+function routePacks(){
+  if(!st.packs.length){st.view='noaccess';renderNoAccess();return}
+  if(st.packs.length===1){openPack(st.packs[0]);return}
+  st.view='choose';renderChoose();
+}
+function openPack(p){
+  st.pack=p;loadLocal();subscribeResults();
+  st.view=(st.info.name&&validEmail(st.info.email))?'dash':'info';render();
+}
+function subscribeResults(){
+  var d=st.db.collection('results').doc(st.uid);
+  function handle(r){
+    var o=docData(r)||{};st.resDoc={id:st.uid,reviews:o.reviews||{},submissions:o.submissions||{}};
+    st.dbRev=Object.keys(st.resDoc.reviews).map(function(k){return st.resDoc.reviews[k]}).filter(function(x){return x.clientId===st.pack.clientId});
+    st.dbSub=Object.keys(st.resDoc.submissions).map(function(k){return st.resDoc.submissions[k]}).filter(function(x){return x.clientId===st.pack.clientId});
+    softDash();
+  }
+  if(!st.resDoc)st.resDoc={id:st.uid,reviews:{},submissions:{}};
+  try{d.onSnapshot(handle,function(){})}catch(e){}
+  try{var g=d.get();if(g&&g.then)g.then(function(r){if(st.dbRev===null)handle(r)}).catch(function(){})}catch(e){}
+  if(st.dbRev===null)st.dbRev=[];if(st.dbSub===null)st.dbSub=[];
+}
+function persist(kind,o){
+  if(st.pack&&st.pack.preview)o.preview=true;
+  var key=kind==='rev'?lkey():skey(),arr=kind==='rev'?st.local:st.localSub;
+  arr=arr.filter(function(x){return x.id!==o.id});arr.push(clone(o));
+  if(kind==='rev')st.local=arr;else st.localSub=arr;ls(key,arr);
+  if(!st.db||!st.uid||!st.resDoc)return;
+  st.local.forEach(function(x){st.resDoc.reviews[x.itemId]=x});
+  st.localSub.forEach(function(x){st.resDoc.submissions[x.agentId]=x});
+  try{
+    var r=st.db.collection('results').doc(st.uid).set(clone(st.resDoc));
+    if(r&&r.catch)r.catch(function(){var s=$('#saveState');if(s){s.textContent='Saved on this device only';s.className='msg err'}});
+  }catch(e){}
+}
+
+/* screens before the review */
+function renderNoAccess(){
+  $('#app').className='wrap';
+  $('#app').innerHTML='<div class="gate card"><h1>No review found for this email</h1><p class="meta">You are signed in as <b>'+esc(st.authEmail||'')+'</b>. Access is limited to the email addresses Outreach added as reviewers. If you were invited with a different email, sign out and sign in with that one, or ask Outreach to add this address.</p><button class="btn" id="signOut" type="button" style="margin-top:12px">Sign out</button>'+(st.isAdmin?'<div style="margin-top:12px"><button class="lnk" id="backHub" type="button">Back to the Command Center</button></div>':'')+'</div>';
+}
+function renderChoose(){
+  $('#app').className='wrap';
+  $('#app').innerHTML='<h1>Your reviews</h1><p class="meta" style="margin-bottom:12px">Choose which review to open.</p><div class="grid">'+st.packs.map(function(p){return '<div class="ac"><h3>'+esc(p.clientName)+'</h3><div class="meta" style="flex:1">'+p.agents.length+' agent'+(p.agents.length===1?'':'s')+'</div><button class="btn p sm" data-pack="'+esc(p.clientId)+'" type="button">Open</button></div>'}).join('')+'</div>';
+}
+function validEmail(s){return /^\S+@\S+\.\S+$/.test((s||'').trim())}
+
+/* info */
+function renderInfo(msg){
+  $('#app').className='wrap';
+  $('#app').innerHTML='<div class="gate card"><h1>Before you start</h1><p class="meta">Tell us who you are so we can match your feedback to you. Colleagues can review the same agents and their scores stay separate.</p><div style="margin-top:14px"><label for="iname">Your name</label><input type="text" id="iname" value="'+esc(st.info.name)+'" autocomplete="name"></div><div style="margin-top:12px"><label for="iemail">Your email</label><input type="email" id="iemail" value="'+esc(st.info.email)+'" autocomplete="email"'+(st.authEmail?' readonly':'')+'></div><button class="btn p" id="infoGo" type="button" style="margin-top:16px;width:100%">Continue to the review</button><div class="msg err" id="imsg" role="status" style="margin-top:8px">'+esc(msg||'')+'</div></div>';
+  var i=$('#iname');if(i)i.focus();
+}
+
+/* dashboard */
+function agentCard(a,status){
+  var d=agentDone(a),n=a.items.length,pc=n?Math.round(d*100/n):0;
+  var lab=status==='done'?'Reviewed':(status==='progress'?'In progress':'Needs review'),cls=status==='done'?'ok':(status==='progress'?'w':'s');
+  return '<div class="ac"><div><span class="pill '+(a.type==='research'?'r':'e')+'">'+(a.type==='research'?'Research agent':'Email agent'+(a.step?' · '+esc(a.step):''))+'</span><span class="pill '+cls+'">'+lab+'</span>'+(a.outcome==='approved'?'<span class="pill ok">Approved</span>':(a.outcome==='revisions'?'<span class="pill b">Updates in progress</span>':''))+'</div><h3>'+esc(a.name)+'</h3><div class="meta" style="flex:1">'+esc((a.summary||'').split('\n')[0])+'</div>'+(a.outcomeNote?'<div class="meta"><b>From Outreach:</b> '+esc(a.outcomeNote)+'</div>':'')+'<div class="prog"><i style="width:'+pc+'%"></i></div><div class="bar"><span class="meta">'+d+' of '+n+' outputs ready</span><button class="btn p sm" data-open="'+esc(a.id)+'" type="button">'+(status==='done'?'View or edit':(status==='progress'?'Continue':'Start review'))+'</button></div></div>';
+}
+function renderDash(){
+  $('#app').className='wrap';
+  var p=st.pack,groups={new:[],progress:[],done:[]};
+  p.agents.forEach(function(a){groups[agentStatus(a)].push(a)});
+  var total=p.agents.length,h=(st.isAdmin?'<div class="banner w">Previewing as a reviewer. <button class="lnk" id="backHub" type="button">Back to the Command Center</button></div>':'')+'<h1>'+esc(p.clientName)+' agent review</h1><p class="meta" style="margin-bottom:14px">Prepared by Outreach'+(p.minutes?' · about '+esc(p.minutes)+' minutes':'')+(p.due?' · please respond by '+esc(fmtDate(p.due)):'')+'</p>';
+  if(st.toast){h+='<div class="banner ok">'+esc(st.toast)+'</div>';st.toast=''}
+  else if(total&&groups.done.length===total)h+='<div class="banner ok">You have submitted every agent. Thank you. You can still open any agent to change an answer.</div>';
+  h+='<div class="card"><h2>What we are asking</h2>'+(p.intro?'<p style="white-space:pre-wrap;margin:8px 0">'+esc(p.intro)+'</p>':'<p style="margin:8px 0">We have been testing AI agents built for your team. Please review what each one produced and tell us how well it did.</p>')+'<ol class="steps"><li>Open an agent below.</li><li>Read each example output. Where there are links, open them to check the facts.</li><li>Answer the questions on the right. Each one has its own choices. Highlight any text to comment on it or ask a question.</li><li>Choose an overall decision for every output, then submit the agent.</li></ol></div>';
+  h+='<div class="card me"><div><b>'+esc(st.info.name)+'</b> <span class="meta">'+esc(st.info.email)+'</span></div><span><button class="btn sm" id="editInfo" type="button">Change details</button> <button class="btn sm" id="signOut" type="button">Sign out</button></span></div>';
+  [['new','Needs review'],['progress','In progress'],['done','Reviewed']].forEach(function(g){
+    if(!groups[g[0]].length)return;
+    h+='<div class="bh"><h2>'+g[1]+'</h2><span class="ct">'+groups[g[0]].length+'</span></div><div class="grid">'+groups[g[0]].map(function(a){return agentCard(a,g[0])}).join('')+'</div>';
+  });
+  h+='<details style="margin-top:20px"><summary>Trouble saving? Copy my results</summary><p class="meta">If your answers are not saving, copy them and send them to your Outreach contact.</p><button class="btn sm" id="copyMine" type="button">Copy my results</button> <span class="msg" id="mineMsg"></span></details>';
+  $('#app').innerHTML=h;
+}
+function softDash(){if(st.view==='dash'){var el=document.activeElement;if(el&&el.tagName==='INPUT')return;renderDash()}else if(st.view==='review')updateDots()}
+function fmtDate(s){try{var d=new Date(s+'T12:00:00');return d.toLocaleDateString([], {weekday:'long',month:'long',day:'numeric'})}catch(e){return s}}
+
+/* review: left column */
+function aboutHtml(a){
+  var lines=(a.summary||'').split('\n').map(function(x){return x.trim()}).filter(Boolean),h='<div class="about">',inUl=false;
+  lines.forEach(function(l){if(/^[-•*]\s+/.test(l)){if(!inUl){h+='<ul>';inUl=true}h+='<li>'+esc(l.replace(/^[-•*]\s+/,''))+'</li>'}else{if(inUl){h+='</ul>';inUl=false}h+='<p>'+esc(l)+'</p>'}});
+  if(inUl)h+='</ul>';
+  if(!lines.length)h+='<p class="meta">No description added.</p>';
+  if((a.dataUsed||[]).length){h+='<div class="sub">Data this agent uses</div><ul>'+a.dataUsed.map(function(d){return '<li>'+esc(d)+'</li>'}).join('')+'</ul>'}
+  if(a.type==='email'&&a.outputScope==='portion')h+='<p class="meta">This agent writes only part of the email. The rest is fixed text added by the sequence, shown around the agent\'s writing.</p>';
+  if(a.showPrompt&&a.prompt)h+='<details style="margin-top:8px"><summary>Show the full instructions given to the agent</summary><pre class="pr">'+esc(a.prompt)+'</pre></details>';
+  return h+'</div>';
+}
+function tok(t,it){
+  var s=esc(t||''),fn=(it.prospectName||'').trim().split(/\s+/)[0];
+  if(fn)s=s.replace(/\{\{\s*first_name\s*\}\}/g,esc(fn));
+  return s.replace(/\{\{[^}]+\}\}/g,function(x){return '<span class="var">'+x+'</span>'});
+}
+/* output text with highlighted passages. Offsets refer to the raw text, so numbers use CSS and add no text. */
+function zoneHtml(text,anns){
+  text=text||'';var list=(anns||[]).filter(function(x){return x.end>x.start&&x.start>=0&&x.end<=text.length}).sort(function(a,b){return a.start-b.start}),pos=0,h='',n=0;
+  var all=(anns||[]).slice().sort(function(a,b){return a.start-b.start});
+  list.forEach(function(x){
+    if(x.start<pos)return;
+    h+=linkify(text.slice(pos,x.start));
+    h+='<mark class="hl'+(x.type==='question'?' q':'')+'" data-ann="'+esc(x.id)+'" data-n="'+(all.indexOf(x)+1)+'">'+linkify(text.slice(x.start,x.end))+'</mark>';
+    pos=x.end;
+  });
+  return h+linkify(text.slice(pos));
+}
+function outHtml(it,zone){return zone?zoneHtml(it.output,st.draft.annotations):linkify(it.output)}
+function emailHtml(a,it,zone){
+  var z=zone?' data-zone="out"':'';
+  if(a.outputScope==='portion'&&a.frame){
+    var f=a.frame;
+    var sj=f.subjectMode==='agent'?(it.subject?'<div class="blk ag">Subject: '+esc(it.subject)+'</div>':'<div class="blk st">Subject: <i>written by the agent</i></div>'):(f.subject&&f.subjectMode!=='none'?'<div class="blk st">Subject: '+tok(f.subject,it)+'</div>':'');
+    return '<div class="mail">'+sj+'<div class="blk st">'+tok(f.before,it)+'</div><div class="blk ag"'+z+'>'+outHtml(it,zone)+'</div><div class="blk st">'+tok(f.after,it)+'</div></div><p class="meta" style="margin:8px 0 0">Highlighted text is what the agent wrote. The rest is fixed text from the sequence. Please judge only the highlighted part, in the context of the full email.</p>';
+  }
+  return '<div class="mail">'+(it.subject?'<div class="blk ag">Subject: '+esc(it.subject)+'</div>':'')+'<div class="blk"'+z+'>'+outHtml(it,zone)+'</div></div><p class="meta" style="margin:8px 0 0">The greeting and signature are added when the email is sent.</p>';
+}
+function statusPill(s){return s==='done'?'<span class="pill ok">Submitted</span>':(s==='progress'?'<span class="pill w">In progress</span>':'<span class="pill s">Not started</span>')}
+function newDraft(a,it){return {id:st.me.id+'__'+it.id,clientId:st.pack.clientId,agentId:a.id,itemId:it.id,reviewerId:st.me.id,ratings:{},answers:{},comments:{},annotations:[],questions:[],tags:[],verdict:'',note:'',promptVersion:a.promptVersion||0}}
+function renderReview(){
+  var a=agentById(st.aid),items=a.items;
+  $('#app').className='wrap wide';
+  if(!items.length){$('#app').innerHTML='<div class="card"><button class="btn sm" data-back="1" type="button">All agents</button><div class="meta" style="margin-top:12px">Nothing to review for this agent yet.</div></div>';return}
+  if(st.idx>=items.length)st.idx=items.length-1;if(st.idx<0)st.idx=0;
+  var it=items[st.idx],ex=myRev(it.id),status=agentStatus(a);
+  st.draft=ex?clone(ex):newDraft(a,it);
+  var d=st.draft;d.answers=d.answers||{};d.comments=d.comments||{};d.annotations=d.annotations||[];d.questions=d.questions||[];d.tags=d.tags||[];d.ratings=d.ratings||{};
+  st.step=null;st.more=false;st.annDraft=null;hideSel();
+  try{$('#app').style.setProperty('--fs',st.fs)}catch(e){}
+  var h='<div class="bar"><button class="btn sm" data-back="1" type="button">All agents</button><span class="meta">'+esc(a.name)+' · Output '+(st.idx+1)+' of '+items.length+' '+statusPill(status)+'</span></div>';
+  h+='<div class="pills">';
+  items.forEach(function(x,i){var r=(i===st.idx)?st.draft:myRev(x.id),k=revDone(a,r)?'done':(revPart(r)?'part':'');h+='<button type="button" class="np" data-go="'+i+'" aria-pressed="'+(i===st.idx)+'"><span class="dot '+k+'"></span>'+esc(x.prospectName?x.prospectName:x.company)+'</button>'});
+  h+='</div>';
+  if(status==='done')h+='<div class="banner ok">You submitted this agent. You can change answers below. It moves back to In progress until you submit again.</div>';
+  if(a.outcome)h+='<div class="banner '+(a.outcome==='approved'?'ok':'b')+'">'+(a.outcome==='approved'?'Outreach marked this agent Approved after the last round of feedback.':'Outreach is making revisions based on feedback. The outputs below may be updated versions.')+(a.outcomeNote?'<small>'+esc(a.outcomeNote)+'</small>':'')+'</div>';
+  h+='<div class="rv"><div class="lf">';
+  h+='<div class="card"><details'+(st.idx===0?' open':'')+'><summary>What this agent is asked to do</summary>'+aboutHtml(a)+'</details></div>';
+  h+='<div class="card"><h2 style="margin-bottom:6px">'+esc(it.company)+(it.prospectName?' · '+esc(it.prospectName):'')+(it.prospectTitle?' <span class="meta" style="font-weight:400">('+esc(it.prospectTitle)+')</span>':'')+'</h2><div class="hint"><span>✎ Select any text below to leave a comment or ask a question about it.</span></div><div class="fs" style="margin-bottom:10px"><span class="meta">Text size</span><button type="button" data-fs="-1" aria-label="Smaller text">A−</button><button type="button" data-fs="0">Reset</button><button type="button" data-fs="1" aria-label="Larger text">A+</button></div>';
+  if(a.type==='email'){
+    h+='<div class="sec">'+(a.outputScope==='portion'?'The full email':'Email the agent wrote')+'</div>'+emailHtml(a,it,true);
+    if(it.brief)h+='<details open style="margin-top:14px"><summary>Research this email was based on</summary><div class="out" style="margin-top:8px">'+linkify(it.brief)+'</div></details>';
+  }else h+='<div class="sec">Research the agent produced</div><div class="out" data-zone="out">'+zoneHtml(it.output,d.annotations)+'</div>';
+  if((it.previous||[]).length){var pv=it.previous;h+='<details style="margin-top:14px"><summary>Compare with previous version'+(pv.length>1?'s':'')+' ('+pv.length+')</summary>';pv.forEach(function(p){h+='<div class="sec" style="margin-top:10px">Version '+esc(p.version)+' (before the update)</div>'+(a.type==='email'?emailHtml(a,{output:p.output,prospectName:it.prospectName,subject:p.subject},false):'<div class="out">'+linkify(p.output)+'</div>')});h+='<p class="meta" style="margin-top:8px">Your answers apply to the latest version only.</p></details>'}
+  h+='</div></div><aside class="rt" id="panel" aria-label="Your review"></aside></div>';
+  $('#app').innerHTML=h;
+  renderPanel();
+}
+function refreshZone(){var z=document.querySelector('[data-zone="out"]');if(!z)return;var a=agentById(st.aid),it=a.items[st.idx];z.innerHTML=zoneHtml(it.output,st.draft.annotations)}
+
+/* review: right panel */
+function colorOf(v){return v>=4?'g':(v===3?'w':'x')}
+function renderPanel(){
+  var p=$('#panel');if(!p||!st.draft)return;
+  var a=agentById(st.aid),items=a.items,d=st.draft,c=CRIT[a.type],tg=TAGS[a.type],fail=accFail(d),rt=d.ratings;
+  var answered=c.filter(function(x){return rt[x.k]}).length,total=c.length;
+  var firstOpen=null;for(var i=0;i<c.length;i++)if(!rt[c[i].k]){firstOpen=c[i];break}
+  var cur=null;
+  if(st.step){cur=c.filter(function(x){return x.k===st.step})[0]||null}
+  else if(!(fail&&!st.more))cur=firstOpen;
+  var h='<div class="sc"><div class="pg"><b>Your review</b><span class="meta">'+answered+' of '+total+' answered</span></div><div class="prog" style="margin-bottom:8px"><i style="width:'+Math.round(answered*100/total)+'%"></i></div><div class="jump"><button type="button" data-scroll="s-top">Questions</button><button type="button" data-scroll="s-ann">Comments on text</button><button type="button" data-scroll="s-q">Ask Outreach</button><button type="button" data-scroll="s-note">Notes</button></div><div id="s-top"></div>';
+  c.forEach(function(x){
+    if(!rt[x.k]||(cur&&cur.k===x.k))return;
+    h+='<button type="button" class="drow '+colorOf(rt[x.k])+'" data-edit="'+x.k+'"><span>✓ '+esc(x.n)+(d.comments[x.k]?' · note':'')+'</span><span class="v">'+esc(d.answers[x.k]||'')+' · Change</span></button>';
+  });
+  if(fail&&!st.more&&!st.step)h+='<div class="banner b" style="margin:8px 0;font-size:.88rem">Inaccurate output is not usable, so the remaining questions are optional.<small><button class="lnk" data-more="1" type="button">Answer the remaining questions anyway</button></small></div>';
+  if(cur){
+    h+='<div class="cq"><div class="k">'+(cur.key?'Most important':'Question '+(c.indexOf(cur)+1)+' of '+total)+'</div><h3>'+esc(cur.q)+'</h3>';
+    cur.o.forEach(function(o){h+='<button type="button" class="opt" data-k="'+cur.k+'" data-v="'+o[0]+'" data-l="'+esc(o[1])+'" aria-pressed="'+(rt[cur.k]===o[0]&&d.answers[cur.k]===o[1])+'">'+esc(o[1])+'</button>'});
+    var more=c.some(function(x){return !rt[x.k]&&x.k!==cur.k});h+='<div class="bar" style="margin-top:4px"><span>'+(d.comments[cur.k]?'':'<button class="lnk" data-addc="'+cur.k+'" type="button">+ Add a comment (optional)</button>')+'</span>'+(rt[cur.k]?'<button class="btn p sm" data-next="1" type="button">'+(more?'Next question →':'Done ✓')+'</button>':'<span class="meta">Pick an answer</span>')+'</div><div data-cbox="'+cur.k+'"'+(d.comments[cur.k]?'':' hidden')+'><textarea data-cmt="'+cur.k+'" rows="2" placeholder="Be specific. What was off, or what would make it better?">'+esc(d.comments[cur.k]||'')+'</textarea></div></div>';
+  }
+  if(!(fail&&!st.more)){c.forEach(function(x){if(rt[x.k]||(cur&&cur.k===x.k))return;h+='<button type="button" class="prow" data-edit="'+x.k+'">'+esc(x.n)+' <span class="meta">· tap to answer</span></button>'})}
+  /* annotations */
+  h+='<div class="sub" id="s-ann">Comments on the text (optional) · '+d.annotations.length+'</div>';
+  if(st.annDraft){var ad=st.annDraft;h+='<div class="cq"><div class="k">'+(ad.type==='question'?'Your question':'Your comment')+'</div><q class="meta" style="display:block;margin:4px 0">“'+esc(ad.quote.length>140?ad.quote.slice(0,140)+'…':ad.quote)+'”</q><textarea id="annText" rows="3" placeholder="'+(ad.type==='question'?'What would you like to know?':'What is wrong, or what should change?')+'"></textarea><div style="margin-top:6px"><button class="btn p sm" data-annsave="1" type="button">'+(ad.type==='question'?'Send to Outreach':'Add comment')+'</button> <button class="btn sm" data-anncancel="1" type="button">Cancel</button> <span class="msg err" id="annMsg"></span></div></div>'}
+  d.annotations.slice().sort(function(x,y){return x.start-y.start}).forEach(function(x,i){h+='<div class="ann"><q data-jump="'+esc(x.id)+'">'+(i+1)+'. “'+esc(x.quote.length>90?x.quote.slice(0,90)+'…':x.quote)+'”</q><span class="pill '+(x.type==='question'?'r':'w')+'">'+(x.type==='question'?'Question':'Comment')+'</span>'+esc(x.text)+' <button class="lnk" data-delann="'+esc(x.id)+'" type="button">Remove</button></div>'});
+  if(!d.annotations.length&&!st.annDraft)h+='<p class="tip">None yet. This is optional. Highlight text on the left to add one.</p>';
+  /* questions */
+  h+='<div class="sub" id="s-q">Questions for Outreach (optional) · '+d.questions.length+'</div>';
+  d.questions.forEach(function(x){h+='<div class="ann">'+esc(x.text)+' <button class="lnk" data-delq="'+esc(x.id)+'" type="button">Remove</button></div>'});
+  h+='<textarea id="qtext" rows="2" placeholder="e.g. Why did it choose this angle? Where does this fact come from?"></textarea><div style="margin:6px 0"><button class="btn sm" data-addq="1" type="button">Send to Outreach</button></div>';
+  h+='<details style="margin-top:8px"><summary>Quick tags (optional)</summary><div class="sub">What worked</div><div class="chips">'+tg.good.map(function(t){return '<button type="button" class="chip g" data-tg="'+esc(t)+'" aria-pressed="'+(d.tags.indexOf(t)>-1)+'">'+esc(t)+'</button>'}).join('')+'</div><div class="sub">What was wrong</div><div class="chips">'+tg.bad.map(function(t){return '<button type="button" class="chip b" data-tg="'+esc(t)+'" aria-pressed="'+(d.tags.indexOf(t)>-1)+'">'+esc(t)+'</button>'}).join('')+'</div></details>';
+  h+='<div style="margin:10px 0 6px" id="s-note"><label for="note">Anything else? (optional)</label><textarea id="note" rows="2" placeholder="Other thoughts on this output">'+esc(d.note||'')+'</textarea></div></div>';
+  /* pinned bottom */
+  var miss=missing(a,d),ready=miss.length===0,am=agentMissing(a),allReady=am.length===0,status=agentStatus(a),total2=items.length,doneN=total2-am.length;
+  h+='<div class="bt"><div class="pg"><b>Overall: would you use this?</b><span class="req'+(d.verdict?' ok':'')+'">'+(d.verdict?'Done':'Required')+'</span></div><div class="vb" id="verd">'+VERD.map(function(v){return '<button type="button" data-v="'+v[0]+'" aria-pressed="'+(d.verdict===v[0])+'">'+v[1]+'</button>'}).join('')+'</div>';
+  if(ready)h+='<div class="donebox">✓ This output is complete. Comments and questions are optional.</div>';
+  else h+='<div class="meta" style="margin-bottom:8px" id="needs">Still needed for this output: <b>'+esc(miss.join(', '))+'</b></div>';
+  h+='<div class="bar"><span class="msg ok" id="saveState" role="status">Saved automatically</span><span>'+(st.idx>0?'<button class="btn sm" data-go="'+(st.idx-1)+'" type="button">Previous</button> ':'')+(st.idx<items.length-1?'<button class="btn sm" data-go="'+(st.idx+1)+'" type="button">Next output</button>':'')+'</span></div>';
+  if(status==='done'&&allReady)h+='<div class="donebox" style="margin-top:8px">✓ Submitted. Any change you make moves it back to In progress.</div>';
+  else if(allReady)h+='<div style="margin-top:8px"><div class="donebox">✓ All '+total2+' output'+(total2===1?'':'s')+' complete</div><button class="btn p" id="submitAgent" type="button" style="width:100%;font-size:1rem;padding:12px">Submit this agent</button><div class="msg err" id="subMsg"></div></div>';
+  else{
+    h+='<div style="margin-top:8px">';
+    if(ready){var nx=am[0];h+='<button class="btn p" data-go="'+nx.i+'" type="button" style="width:100%">Next to finish: '+esc(nx.name)+' →</button>'}
+    h+='<div class="todo"><b>'+doneN+' of '+total2+' outputs complete.</b> To submit, finish:'+am.map(function(x){return '<br><button data-go="'+x.i+'" type="button">'+esc(x.name)+'</button> <span class="meta">needs '+esc(x.miss.join(', '))+'</span>'}).join('')+'</div></div>';
+  }
+  h+='</div>';
+  p.innerHTML=h;
+  var ta=$('#annText');if(ta)ta.focus();
+}
+function revDoneSaved(a,it){return itemDone(a,it)}
+function updateDots(){
+  var a=agentById(st.aid);if(!a)return;
+  document.querySelectorAll('.np').forEach(function(el,i){var x=a.items[i],dot=el.querySelector('.dot');if(!x||!dot)return;var r=(i===st.idx)?st.draft:myRev(x.id);dot.className='dot '+(revDone(a,r)?'done':(revPart(r)?'part':''))});
+}
+function stamp(){var d=new Date();return d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}
+function queueSave(){var s=$('#saveState');if(s){s.textContent='Saving…';s.className='msg'}clearTimeout(st.saveT);st.saveT=setTimeout(function(){flushSave(false)},500)}
+function flushSave(explicit){
+  clearTimeout(st.saveT);st.saveT=null;var d=st.draft;if(!d)return;
+  if(!revPart(d)&&!myRev(d.itemId)){updateDots();return}
+  d.ts=Date.now();d.reviewerId=st.me.id;d.reviewerName=st.info.name;d.reviewerEmail=st.authEmail||st.info.email;persist('rev',d);
+  var sub=mySub(st.aid);
+  if(sub&&sub.status==='submitted'){var s2=clone(sub);s2.status='editing';s2.ts=Date.now();persist('sub',s2)}
+  else if(!sub){persist('sub',{id:st.me.id+'__'+st.aid,agentId:st.aid,clientId:st.pack.clientId,reviewerId:st.me.id,reviewerName:st.info.name,reviewerEmail:st.authEmail||st.info.email,status:'editing',ts:Date.now()})}
+  var s=$('#saveState');if(s){s.textContent='✓ Saved at '+stamp()+(st.db?'':' (on this device)');s.className='msg ok'}
+  updateDots();
+}
+function render(){
+  if(st.view==='gate')return;
+  if(st.view==='info')renderInfo();else if(st.view==='dash')renderDash();else renderReview();
+  window.scrollTo({top:0});
+}
+
+/* text selection -> comment or question */
+function hideSel(){var p=$('#selpop');if(p)p.hidden=true;st.selTmp=null}
+function readSel(){
+  if(st.view!=='review')return;
+  var sel=window.getSelection&&getSelection();
+  if(!sel||sel.isCollapsed||!sel.rangeCount){hideSel();return}
+  var r=sel.getRangeAt(0),n=r.commonAncestorContainer,el=n.nodeType===1?n:n.parentNode,zone=el&&el.closest?el.closest('[data-zone]'):null;
+  if(!zone||!zone.contains(r.startContainer)||!zone.contains(r.endContainer)){hideSel();return}
+  var r2=document.createRange();r2.selectNodeContents(zone);r2.setEnd(r.startContainer,r.startOffset);var start=r2.toString().length,quote=r.toString();
+  if(!quote.trim()){hideSel();return}
+  st.selTmp={start:start,end:start+quote.length,quote:quote};
+  var rc=r.getBoundingClientRect(),pop=$('#selpop');pop.hidden=false;
+  pop.style.top=Math.max(8,rc.top-44)+'px';pop.style.left=Math.max(8,Math.min(window.innerWidth-220,rc.left))+'px';
+}
+document.addEventListener('mouseup',function(){setTimeout(readSel,10)});
+document.addEventListener('touchend',function(){setTimeout(readSel,300)});
+document.addEventListener('keyup',function(ev){if(ev.shiftKey)setTimeout(readSel,10)});
+document.addEventListener('mousedown',function(ev){if(ev.target.closest&&ev.target.closest('#selpop'))ev.preventDefault()});
+
+document.addEventListener('input',function(ev){
+  var t=ev.target;if(!st.draft)return;
+  if(t.id==='note'){st.draft.note=t.value;queueSave();return}
+  if(t.hasAttribute&&t.hasAttribute('data-cmt')){st.draft.comments[t.getAttribute('data-cmt')]=t.value;queueSave()}
+});
+document.addEventListener('keydown',function(ev){
+  if(ev.key==='Enter'&&(ev.target.id==='iname'||ev.target.id==='iemail'))$('#infoGo').click();
+});
+document.addEventListener('click',function(ev){
+  var t=ev.target.closest('button,mark,q');if(!t)return;
+  if(t.hasAttribute('data-selact')){if(!st.selTmp)return;var s=st.selTmp;st.annDraft={type:t.getAttribute('data-selact'),start:s.start,end:s.end,quote:s.quote};hideSel();try{getSelection().removeAllRanges()}catch(e){}renderPanel();return}
+  if(t.id==='signOut'){if(window.__signOut)window.__signOut();return}
+  if(t.id==='backHub'){try{localStorage.removeItem('rv.preview')}catch(e){}location.reload();return}
+  if(t.hasAttribute('data-pack')){var pp=st.packs.filter(function(x){return x.clientId===t.getAttribute('data-pack')})[0];if(pp)openPack(pp);return}
+  if(t.id==='infoGo'){var n=$('#iname').value.trim(),e=$('#iemail').value.trim();if(!n){renderInfo('Please enter your name.');return}if(!validEmail(e)){st.info.name=n;st.info.email=e;renderInfo('Please enter a valid email address.');return}st.info={name:n,email:e};ls('rv.info',st.info);st.view='dash';render();return}
+  if(t.id==='editInfo'){st.view='info';render();return}
+  if(t.hasAttribute('data-open')){st.aid=t.getAttribute('data-open');st.idx=0;var a=agentById(st.aid);for(var k=0;k<a.items.length;k++)if(!itemDone(a,a.items[k])){st.idx=k;break}st.view='review';render();return}
+  if(t.hasAttribute('data-back')){if(st.draft)flushSave(false);st.draft=null;hideSel();st.view='dash';render();return}
+  if(t.hasAttribute('data-go')){if(st.draft)flushSave(false);st.idx=+t.getAttribute('data-go');renderReview();window.scrollTo({top:0});return}
+  if(t.hasAttribute('data-fs')){var dv=+t.getAttribute('data-fs');st.fs=dv===0?1:Math.max(.8,Math.min(2,Math.round((st.fs+dv*.1)*10)/10));ls('rv.fs',st.fs);try{$('#app').style.setProperty('--fs',st.fs)}catch(e){}return}
+  if(t.hasAttribute('data-scroll')){var se=document.getElementById(t.getAttribute('data-scroll'));if(se&&se.scrollIntoView)se.scrollIntoView({block:'start',behavior:'smooth'});return}
+  if(t.id==='submitAgent'){flushSave(false);var ag=agentById(st.aid);var amx=agentMissing(ag);if(amx.length){$('#subMsg').textContent='Still to finish: '+amx.map(function(x){return x.name+' ('+x.miss.join(', ')+')'}).join('; ');return}
+    persist('sub',{id:st.me.id+'__'+st.aid,agentId:st.aid,clientId:st.pack.clientId,reviewerId:st.me.id,reviewerName:st.info.name,reviewerEmail:st.authEmail||st.info.email,status:'submitted',ts:Date.now()});
+    st.toast='Submitted: '+ag.name+'. Thank you.';st.draft=null;hideSel();st.view='dash';render();return}
+  if(t.id==='copyMine'){var mine={reviews:allRev().filter(function(r){return r.reviewerId===st.me.id}),submissions:allSub().filter(function(r){return r.reviewerId===st.me.id})};var out=$('#mineMsg');try{navigator.clipboard.writeText(JSON.stringify(mine,null,2)).then(function(){out.textContent='Copied. Paste it into an email to your Outreach contact.';out.className='msg ok'},function(){out.textContent='Copy was blocked.';out.className='msg err'})}catch(e){out.textContent='Copy was blocked.';out.className='msg err'}return}
+  if(!st.draft)return;
+  var d=st.draft;
+  if(t.hasAttribute('data-v')&&t.hasAttribute('data-k')){var key=t.getAttribute('data-k'),val=+t.getAttribute('data-v');d.ratings[key]=val;d.answers[key]=t.getAttribute('data-l');if(key==='accuracy'&&val<=2&&!d.verdict)d.verdict='no';st.step=key;renderPanel();queueSave();updateDots();return}
+  if(t.hasAttribute('data-next')){st.step=null;renderPanel();return}
+  if(t.hasAttribute('data-edit')){st.step=t.getAttribute('data-edit');renderPanel();return}
+  if(t.hasAttribute('data-more')){st.more=true;st.step=null;var c0=CRIT[agentById(st.aid).type];for(var q=0;q<c0.length;q++)if(!d.ratings[c0[q].k]){st.step=c0[q].k;break}renderPanel();return}
+  if(t.hasAttribute('data-addc')){var ck=t.getAttribute('data-addc'),box=document.querySelector('[data-cbox="'+ck+'"]');if(box){box.hidden=false;var ta=box.querySelector('textarea');if(ta)ta.focus()}t.remove();return}
+  if(t.hasAttribute('data-tg')){var tg=t.getAttribute('data-tg'),i2=d.tags.indexOf(tg);if(i2>-1)d.tags.splice(i2,1);else d.tags.push(tg);t.setAttribute('aria-pressed',i2>-1?'false':'true');queueSave();return}
+  if(t.hasAttribute('data-v')){var vv=t.getAttribute('data-v');d.verdict=d.verdict===vv?'':vv;renderPanel();queueSave();updateDots();return}
+  if(t.hasAttribute('data-annsave')){var ad=st.annDraft,txt=($('#annText').value||'').trim();if(!txt){$('#annMsg').textContent='Write something first.';return}
+    var clash=d.annotations.some(function(x){return ad.start<x.end&&ad.end>x.start});if(clash){$('#annMsg').textContent='That passage overlaps an existing comment. Pick a different passage.';return}
+    d.annotations.push({id:uid('n'),type:ad.type,quote:ad.quote,start:ad.start,end:ad.end,text:txt,ts:Date.now()});st.annDraft=null;refreshZone();renderPanel();queueSave();updateDots();return}
+  if(t.hasAttribute('data-anncancel')){st.annDraft=null;renderPanel();return}
+  if(t.hasAttribute('data-delann')){var id=t.getAttribute('data-delann');d.annotations=d.annotations.filter(function(x){return x.id!==id});refreshZone();renderPanel();queueSave();return}
+  if(t.hasAttribute('data-jump')||(t.tagName==='MARK'&&t.hasAttribute('data-ann'))){var jid=t.getAttribute('data-jump')||t.getAttribute('data-ann'),m=document.querySelector('mark[data-ann="'+jid+'"]');if(m){m.scrollIntoView({block:'center',behavior:'smooth'});m.classList.add('flash');setTimeout(function(){m.classList.remove('flash')},1200)}return}
+  if(t.hasAttribute('data-addq')){var qt=($('#qtext').value||'').trim();if(!qt)return;d.questions.push({id:uid('q'),text:qt,ts:Date.now()});renderPanel();queueSave();return}
+  if(t.hasAttribute('data-delq')){var qid=t.getAttribute('data-delq');d.questions=d.questions.filter(function(x){return x.id!==qid});renderPanel();queueSave();return}
+});
+window.addEventListener('beforeunload',function(){if(st.draft&&st.saveT)flushSave(false)});
+
+renderMsg('Loading…','');
+init();
+})();
+</script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, isSignInWithEmailLink, sendSignInLinkToEmail, signInWithEmailLink, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, collection, doc, setDoc, getDoc, getDocs, deleteDoc, updateDoc, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+const firebaseConfig={
+  "apiKey": "AIzaSyAsLnlKfVc6_ic9N6JG1aHm6nTrDNrhakw",
+  "authDomain": "outreach-agent-review.firebaseapp.com",
+  "projectId": "outreach-agent-review",
+  "storageBucket": "outreach-agent-review.firebasestorage.app",
+  "messagingSenderId": "511594206994",
+  "appId": "1:511594206994:web:4f674400ee73ce75b685cb"
+};
+const ADMIN="joependergast.outreachtest@gmail.com";
+const app=initializeApp(firebaseConfig),auth=getAuth(app),fsdb=getFirestore(app);
+const root=document.getElementById('root');
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
+function friendly(e){
+  const c=(e&&e.code)||'';
+  if(c==='auth/unauthorized-continue-uri'||c==='auth/unauthorized-domain')return 'This website address is not authorized in Firebase yet. In the Firebase console go to Authentication, Settings, Authorized domains and add this site\'s domain.';
+  if(c==='auth/operation-not-allowed')return 'This sign-in method is not turned on in Firebase yet.';
+  if(c==='auth/invalid-email')return 'That email address does not look right.';
+  if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return 'Sign-in was cancelled.';
+  if(c==='auth/too-many-requests')return 'Too many attempts. Wait a few minutes and try again.';
+  return 'Something went wrong. '+(c||'Please try again.');
+}
+function showAuth(msg,cls){
+  root.innerHTML='<div class="gate0"><h1>Agent review</h1><p>Enter your email and we will send you a one-time sign-in link. Only people Outreach added can open a review.</p><input id="em" type="email" autocomplete="email" placeholder="you@company.com" value="'+esc(lsGet('lastEmail')||'')+'"><button class="p" id="send" type="button">Email me a sign-in link</button><div class="or">or</div><button id="goog" type="button">Continue with Google</button><div class="m '+(cls||'')+'" id="m" role="status">'+esc(msg||'')+'</div></div>';
+  const m=document.getElementById('m');
+  function say(t,c){m.textContent=t;m.className='m '+(c||'')}
+  document.getElementById('send').onclick=async()=>{
+    const email=document.getElementById('em').value.trim();
+    if(!/^\S+@\S+\.\S+$/.test(email)){say('Enter a valid email address.','err');return}
+    say('Sending…');
+    try{
+      await sendSignInLinkToEmail(auth,email,{url:location.origin+location.pathname,handleCodeInApp:true});
+      lsSet('emailForSignIn',email);lsSet('lastEmail',email);
+      say('Check your inbox for the sign-in link. If it does not arrive in a minute, check your spam folder. Open the link in this same browser.','ok');
+    }catch(e){say(friendly(e),'err')}
+  };
+  document.getElementById('goog').onclick=async()=>{
+    try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){say(friendly(e),'err')}
+  };
+}
+function wrapDoc(ref){return{set:o=>setDoc(ref,JSON.parse(JSON.stringify(o))),get:()=>getDoc(ref),delete:()=>deleteDoc(ref),update:o=>updateDoc(ref,JSON.parse(JSON.stringify(o))),onSnapshot:(f,e)=>onSnapshot(ref,f,e)}}
+function wrapQuery(q){return{onSnapshot:(f,e)=>onSnapshot(q,f,e),get:()=>getDocs(q)}}
+const db={collection:p=>{const c=collection(fsdb,p);return{doc:id=>wrapDoc(doc(fsdb,p,id)),onSnapshot:(f,e)=>onSnapshot(c,f,e),get:()=>getDocs(c),where:(a,b,v)=>wrapQuery(query(c,where(a,b,v)))}}};
+function start(user){
+  const email=String(user.email||'').toLowerCase();
+  const admin=!!user.emailVerified&&email===ADMIN;
+  const userApi={isOwner:()=>admin,canEdit:()=>admin,id:()=>user.uid,me:async()=>({id:user.uid,name:user.displayName||'',email:email})};
+  window.claude={use:async n=>n==='db'?db:(n==='user'?userApi:null)};
+  window.__signOut=()=>signOut(auth).then(()=>location.reload());
+  let forced=false;try{forced=lsGet('rv.preview')==='1'}catch(e){}
+  const kind=(admin&&!forced)?'hub':'rv';
+  root.innerHTML=document.getElementById('tpl-'+kind+'-html').textContent;
+  const s=document.createElement('script');s.textContent=document.getElementById('tpl-'+kind+'-js').textContent;document.body.appendChild(s);
+}
+async function boot(){
+  if(isSignInWithEmailLink(auth,location.href)){
+    let email=lsGet('emailForSignIn');
+    if(!email)email=window.prompt('To finish signing in, please confirm your email address');
+    try{await signInWithEmailLink(auth,email||'',location.href);lsSet('emailForSignIn',null);history.replaceState({},'',location.pathname)}
+    catch(e){history.replaceState({},'',location.pathname);showAuth('That sign-in link did not work or has expired. Request a new one. Open it in the same browser you requested it from.','err')}
+  }
+  let started=false;
+  onAuthStateChanged(auth,user=>{
+    if(started)return;
+    if(!user){showAuth();return}
+    started=true;start(user);
+  });
+}
+boot();
+</script>
+</body></html>

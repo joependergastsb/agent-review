@@ -1,0 +1,33 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function isAdmin() {
+      return signedIn() && request.auth.token.email == 'joependergast.outreachtest@gmail.com';
+    }
+
+    // Outreach-only working data
+    match /clients/{id}     { allow read, write: if isAdmin(); }
+    match /agents/{id}      { allow read, write: if isAdmin(); }
+    match /items/{id}       { allow read, write: if isAdmin(); }
+
+    // One document per client review. A person can read it only if their verified
+    // email is in the "reviewers" list on that document. Only Outreach can write.
+    match /packs/{id} {
+      allow read: if isAdmin() || (signedIn() && request.auth.token.email in resource.data.reviewers);
+      allow write: if isAdmin();
+    }
+
+    // Each reviewer's own scores. The document id is their user id.
+    match /results/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Everything else is closed
+    match /{document=**} { allow read, write: if false; }
+  }
+}
