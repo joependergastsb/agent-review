@@ -1322,6 +1322,7 @@ const firebaseConfig={
   "appId": "1:511594206994:web:4f674400ee73ce75b685cb"
 };
 const ADMIN="joependergast.outreachtest@gmail.com";
+const VIEWERS=["austin.griffin@outreach.io"];
 const app=initializeApp(firebaseConfig),auth=getAuth(app),fsdb=getFirestore(app);
 const root=document.getElementById('root');
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1359,7 +1360,7 @@ function wrapQuery(q){return{onSnapshot:(f,e)=>onSnapshot(q,f,e),get:()=>getDocs
 const db={collection:p=>{const c=collection(fsdb,p);return{doc:id=>wrapDoc(doc(fsdb,p,id)),onSnapshot:(f,e)=>onSnapshot(c,f,e),get:()=>getDocs(c),where:(a,b,v)=>wrapQuery(query(c,where(a,b,v)))}}};
 function start(user){
   const email=String(user.email||'').toLowerCase();
-  const admin=!!user.emailVerified&&email===ADMIN;
+  const admin=!!user.emailVerified&&(email===ADMIN||VIEWERS.indexOf(email)>-1);
   const userApi={isOwner:()=>admin,canEdit:()=>admin,id:()=>user.uid,me:async()=>({id:user.uid,name:user.displayName||'',email:email})};
   window.claude={use:async n=>n==='db'?db:(n==='user'?userApi:null)};
   window.__signOut=()=>signOut(auth).then(()=>location.reload());
